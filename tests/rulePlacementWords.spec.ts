@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { placementChoices, placementWords } from '../src/apps/company/rules/presentation/placementWords'
+import { placementChoices, placementWords } from '../src/apps/company/rules/application/placementWords'
 import { words } from '../src/apps/company/rules/presentation/words'
 
 const RULES = [

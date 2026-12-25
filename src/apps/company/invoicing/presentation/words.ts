@@ -1,3 +1,4 @@
+import { en as invoicingEn, hr as invoicingHr } from '../application/words'
 import { formatDays } from '../../../../shared/money/moneyFormat'
 import type { InvoicingField } from '../domain/invoiceTerms'
 import { en as settingsDomainEn, hr as settingsDomainHr } from '../../settings/domain/words'
@@ -82,18 +83,7 @@ export const en = {
     termsSaved: 'Settings saved',
     termsNotSaved: 'Not saved',
   },
-  /** The clients tab's columns, which the clients card and a client's dialog name its fields by. */
-  clientColumns: {
-    client: 'Client',
-    name: 'Name',
-    iban: 'IBANs',
-    address: 'Address',
-    country: 'Country',
-    tax_id: 'Tax ID',
-    invoice_mail: 'Invoice mail to',
-    mail_language: 'Mail language',
-    reverse_charge: 'Reverse charge',
-  },
+  clientColumns: invoicingEn.clientColumns,
   /** A client's page and the pages that add and edit one. */
   clientPage: {
     client: 'Client',
@@ -318,17 +308,7 @@ export const hr: Translation<typeof en> = {
     termsSaved: 'Postavke su spremljene',
     termsNotSaved: 'Nije spremljeno',
   },
-  clientColumns: {
-    client: 'Klijent',
-    name: 'Naziv',
-    iban: 'IBAN-ovi',
-    address: 'Adresa',
-    country: 'Država',
-    tax_id: 'Porezni broj',
-    invoice_mail: 'E-pošta za račune',
-    mail_language: 'Jezik poruke',
-    reverse_charge: 'Prijenos porezne obveze',
-  },
+  clientColumns: invoicingHr.clientColumns,
   clientPage: {
     client: 'Klijent',
     allClients: 'Svi klijenti',

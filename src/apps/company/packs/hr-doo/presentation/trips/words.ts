@@ -3,7 +3,7 @@ import { listInWords } from '../../../../../../shared/text/listInWords'
 import type { EnglishForms, Translation } from '../../../../../../shared/text/translation'
 import type { SettlementGap } from '../../domain/trips/tripSettlement'
 import type { PerDiemShare } from '../../domain/trips/perDiems'
-import type { Transport, TripCostKind, TripCostPayer } from '../../domain/trips/trip'
+import { en as tripEn, hr as tripHr } from '../../application/tripWords'
 import type { TripRowLink } from '../../domain/trips/tripBankRows'
 import type { TripPaymentKey } from '../../domain/trips/tripPayments'
 import { countryName } from '../../../../../../shared/text/countryName'
@@ -319,16 +319,9 @@ export const en = {
     payout: 'To pay out',
     toReturn: 'To return',
   },
-  costKinds: { ticket: 'Ticket', lodging: 'Lodging', fuel: 'Fuel', toll: 'Toll', parking: 'Parking', other: 'Other cost' } satisfies Readonly<Record<TripCostKind, string>>,
-  transports: {
-    'private-car': 'Private car',
-    'company-car': 'Company car',
-    plane: 'Plane',
-    train: 'Train',
-    bus: 'Bus',
-    other: 'Other',
-  } satisfies Readonly<Record<Transport, string>>,
-  payers: { traveller: 'The traveller', company: 'The company' } satisfies Readonly<Record<TripCostPayer, string>>,
+  costKinds: tripEn.costKinds,
+  transports: tripEn.transports,
+  payers: tripEn.payers,
 }
 
 export const hr: Translation<typeof en> = {
@@ -643,16 +636,9 @@ export const hr: Translation<typeof en> = {
     payout: 'Za isplatu',
     toReturn: 'Za povrat',
   },
-  costKinds: { ticket: 'Karta', lodging: 'Smještaj', fuel: 'Gorivo', toll: 'Cestarina', parking: 'Parkiranje', other: 'Ostali trošak' },
-  transports: {
-    'private-car': 'Privatni automobil',
-    'company-car': 'Službeni automobil',
-    plane: 'Zrakoplov',
-    train: 'Vlak',
-    bus: 'Autobus',
-    other: 'Drugo',
-  },
-  payers: { traveller: 'Putnik', company: 'Društvo' },
+  costKinds: tripHr.costKinds,
+  transports: tripHr.transports,
+  payers: tripHr.payers,
 }
 
 export const words = language === 'hr' ? hr : en

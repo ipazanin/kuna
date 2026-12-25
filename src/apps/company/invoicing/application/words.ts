@@ -105,6 +105,18 @@ export const en = {
     billingPlanRows: (count: number): EnglishForms => ({ one: `${count} billing plan row`, other: `${count} billing plan rows` }),
     billingClient: 'the billing_client setting',
   },
+  /** The clients tab's columns, which the clients card and a client's dialog name its fields by. */
+  clientColumns: {
+    client: 'Client',
+    name: 'Name',
+    iban: 'IBANs',
+    address: 'Address',
+    country: 'Country',
+    tax_id: 'Tax ID',
+    invoice_mail: 'Invoice mail to',
+    mail_language: 'Mail language',
+    reverse_charge: 'Reverse charge',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -188,6 +200,17 @@ export const hr: Translation<typeof en> = {
     invoices: (count) => ({ one: `${count} račun`, few: `${count} računa`, other: `${count} računa` }),
     billingPlanRows: (count) => ({ one: `${count} stavka plana naplate`, few: `${count} stavke plana naplate`, other: `${count} stavki plana naplate` }),
     billingClient: 'postavka billing_client',
+  },
+  clientColumns: {
+    client: 'Klijent',
+    name: 'Naziv',
+    iban: 'IBAN-ovi',
+    address: 'Adresa',
+    country: 'Država',
+    tax_id: 'Porezni broj',
+    invoice_mail: 'E-pošta za račune',
+    mail_language: 'Jezik poruke',
+    reverse_charge: 'Prijenos porezne obveze',
   },
 }
 

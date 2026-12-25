@@ -11,6 +11,7 @@ import { uncapitalised } from '../../../../../shared/text/capitalised'
 import { monthCase } from '../../../../../shared/calendar/monthCase'
 import { hr as assetsCroatian } from './assets/words'
 import { en as domainEn, hr as domainHr } from '../domain/words'
+import { en as packEn, hr as packHr } from '../application/columnWords'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // The accountant is knjigovođa, a loan to the owner pozajmica vlasniku.
@@ -496,8 +497,7 @@ export const en = {
     period_from: 'Period from',
     period_to: 'Period to',
     release: 'Release',
-    /** A release among the choices, by the id the tab stores. */
-    releases: { 'fixed-then-assets': 'fixed-then-assets', 'straight-line': 'straight-line' },
+    releases: packEn.grantColumns.releases,
     blankRelease: 'Blank, fixed-then-assets',
     clawback_year1: 'Clawback, year 1',
     clawback_year2: 'Clawback, year 2',
@@ -519,8 +519,7 @@ export const en = {
     aop: 'AOP',
     source: 'Source',
     note: 'Note',
-    /** A statement among the choices, by the id the tab stores. */
-    statements: { pl: 'pl', balance: 'balance', tax: 'tax', distribution: 'distribution', grant: 'grant', konto: 'konto' },
+    statements: packEn.yearEndColumns.statements,
     /** A line among the choices: the id the tab stores and the name the forms print. */
     lineChoice: (line: string, hint: string) => `${line} · ${hint}`,
   },
@@ -1008,7 +1007,7 @@ export const hr: Translation<typeof en> = {
     period_from: 'Razdoblje od',
     period_to: 'Razdoblje do',
     release: 'Priznavanje',
-    releases: { 'fixed-then-assets': 'Fiksni dio odmah, varijabilni uz amortizaciju', 'straight-line': 'Ravnomjerno kroz razdoblje potpore' },
+    releases: packHr.grantColumns.releases,
     blankRelease: 'Prazno (fiksni dio odmah, varijabilni uz amortizaciju)',
     clawback_year1: 'Povrat, 1. godina',
     clawback_year2: 'Povrat, 2. godina',
@@ -1030,14 +1029,7 @@ export const hr: Translation<typeof en> = {
     aop: 'AOP',
     source: 'Izvor',
     note: 'Napomena',
-    statements: {
-      pl: 'Račun dobiti i gubitka',
-      balance: 'Bilanca',
-      tax: 'Porez na dobit (PD)',
-      distribution: 'Raspodjela dobiti',
-      grant: 'Potpore',
-      konto: 'Konto',
-    },
+    statements: packHr.yearEndColumns.statements,
     lineChoice: (_line, hint) => hint,
   },
   employeeColumns: {

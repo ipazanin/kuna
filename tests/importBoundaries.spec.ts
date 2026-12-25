@@ -199,14 +199,6 @@ const OPERATIONS_ON_PRESENTATION = [
 
 /** What the chat's operations still read from a presentation words file, a list that only shrinks. */
 const OPERATIONS_ON_PRESENTATION_WORDS = [
-  'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/billingPlan/presentation/words.ts',
-  'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/invoicing/presentation/words.ts',
-  'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/receivables/presentation/words.ts',
-  'src/apps/company/assistant/operations/ledgerOperations.ts -> src/apps/company/transactions/presentation/words.ts',
-  'src/apps/company/assistant/operations/proposalLines.ts -> src/apps/company/rules/presentation/placementWords.ts',
-  'src/apps/company/assistant/operations/proposalLines.ts -> src/apps/company/rules/presentation/words.ts',
-  'src/apps/company/packs/hr-doo/assistant/operations/proposalLines.ts -> src/apps/company/packs/hr-doo/presentation/words.ts',
-  'src/apps/company/packs/hr-doo/assistant/operations/tripProposalLines.ts -> src/apps/company/packs/hr-doo/presentation/trips/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourceHandoverWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourcesInWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/startDayMoveWords.ts',

@@ -17,7 +17,7 @@ import type { Rule, RuleConfidence } from '../domain/rule'
 import { FLAG_COLUMNS, newCondition, withCondition } from '../domain/ruleDraft'
 import type { ConditionColumn, DraftCondition, RuleDraft } from '../domain/ruleDraft'
 import { words as ruleWords } from '../domain/words'
-import { placementChoices } from './placementWords'
+import { placementChoices } from '../application/placementWords'
 import { words } from './words'
 
 /** One rules row as a form: its conditions from the tab's columns, what it files and labels, and where it is tried. */

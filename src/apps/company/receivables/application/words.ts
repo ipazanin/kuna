@@ -23,6 +23,15 @@ export const en = {
         return en.badLines(refusal.number, lineProblemsInWords(refusal.problems, invoicingEn))
     }
   },
+  form: {
+    number: 'Number',
+    client: 'Client',
+    item: 'Item',
+    amount: 'Amount',
+    lines: 'Lines',
+    issued: 'Issued',
+    due: 'Due',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -38,6 +47,15 @@ export const hr: Translation<typeof en> = {
       case 'bad-lines':
         return hr.badLines(refusal.number, lineProblemsInWords(refusal.problems, invoicingHr))
     }
+  },
+  form: {
+    number: 'Broj',
+    client: 'Klijent',
+    item: 'Predmet',
+    amount: 'Iznos',
+    lines: 'Stavke',
+    issued: 'Datum izdavanja',
+    due: 'Dospijeće',
   },
 }
 

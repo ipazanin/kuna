@@ -1,3 +1,4 @@
+import { en as transactionsEn, hr as transactionsHr } from '../application/words'
 import type { Money } from '../../../../shared/money/money'
 import type { RowOrigin } from '../../../../shared/app/accountSource'
 import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
@@ -34,8 +35,7 @@ export const en = {
     /** What Suggest categories sends the chat by itself. */
     suggestCategoriesTask: 'Sort the rows waiting on To review. Propose the changes that file them, with a new category or a rule where one is needed.',
     confirmed: (category: string) => `Confirmed ${category}`,
-    filedAs: (category: string, offInvoices: readonly string[] = []) =>
-      offInvoices.length === 0 ? `Filed as ${category}` : `Filed as ${category} and taken off ${offInvoices.length === 1 ? 'invoice' : 'invoices'} ${numbersInWords(offInvoices)}`,
+    filedAs: transactionsEn.changeDialog.filedAs,
     noCounterpartyRow: 'A row with no counterparty',
     select: 'Select',
     selectHelp: 'Select rows to file or confirm several at once',
@@ -228,14 +228,9 @@ export const en = {
     confirmedBy: 'Confirmed by',
     filedByRule: 'Filed by a rule',
     newCategory: 'Choose the new category',
-    ruleAgainst: {
-      before: 'The rule',
-      after: (ruleCategory: string, picked: string) =>
-        `files rows like this one as ${ruleCategory}. Once this row says ${picked}, Sorting lists it under Rules among the rows the rule files differently.`,
-    },
+    ruleAgainst: transactionsEn.changeDialog.ruleAgainst,
     writes: { before: 'Writes the new category and', after: (label: string) => `${label} on the row, with Undo in the toast.` },
-    filedAs: (category: string, offInvoices: readonly string[] = []) =>
-      offInvoices.length === 0 ? `Filed as ${category}` : `Filed as ${category} and taken off ${offInvoices.length === 1 ? 'invoice' : 'invoices'} ${numbersInWords(offInvoices)}`,
+    filedAs: transactionsEn.changeDialog.filedAs,
     notWritten: 'Not written',
     noCounterpartyRow: 'A row with no counterparty',
     openRule: 'Open the rule',
@@ -260,7 +255,7 @@ export const hr: Translation<typeof en> = {
     suggestCategories: 'Predloži kategorije',
     suggestCategoriesTask: 'Razvrstaj retke koji čekaju na kartici Za provjeru. Predloži promjene koje ih razvrstavaju, s novom kategorijom ili pravilom gdje treba.',
     confirmed: (category) => `Potvrđeno: ${category}`,
-    filedAs: (category, offInvoices = []) => (offInvoices.length === 0 ? `Razvrstano: ${category}` : `Razvrstano: ${category}, uplata skinuta s računa br. ${numbersInWords(offInvoices)}`),
+    filedAs: transactionsHr.changeDialog.filedAs,
     noCounterpartyRow: 'Stavka bez partnera',
     select: 'Odaberi',
     selectHelp: 'Odaberi stavke za razvrstavanje ili potvrdu odjednom',
@@ -474,13 +469,9 @@ export const hr: Translation<typeof en> = {
     confirmedBy: 'Potvrđeno:',
     filedByRule: 'Razvrstalo pravilo',
     newCategory: 'Odaberi novu kategoriju',
-    ruleAgainst: {
-      before: 'Pravilo',
-      after: (ruleCategory, picked) =>
-        `razvrstava ovakve stavke kao „${ruleCategory}”. Kad ova stavka bude u kategoriji „${picked}”, zaslon Razvrstavanje navest će je ispod kartice Pravila među stavkama koje pravilo razvrstava drukčije.`,
-    },
+    ruleAgainst: transactionsHr.changeDialog.ruleAgainst,
     writes: { before: 'Upisuje novu kategoriju i', after: (label) => `„${label}” u stavku, a obavijest nudi poništavanje.` },
-    filedAs: (category, offInvoices = []) => (offInvoices.length === 0 ? `Razvrstano: ${category}` : `Razvrstano: ${category}, uplata skinuta s računa br. ${numbersInWords(offInvoices)}`),
+    filedAs: transactionsHr.changeDialog.filedAs,
     notWritten: 'Nije upisano',
     noCounterpartyRow: 'Stavka bez partnera',
     openRule: 'Otvori pravilo',

@@ -4,7 +4,7 @@ import { TRIP_COST_RECORDS, TRIP_LEG_RECORDS, TRIP_RECORDS } from '../../domain/
 import type { Abroad, ForeignAmount, Odometer, PrivateCar, Transport, Trip, TripCost, TripCostKind, TripCostPayer } from '../../domain/trips/trip'
 import { clockText } from '../../domain/trips/tripMoment'
 import type { TripMoment } from '../../domain/trips/tripMoment'
-import { words as tripWords } from '../../presentation/trips/words'
+import { words as tripWords } from '../../application/tripWords'
 import { words } from '../words'
 import { paymentsOfItems, paymentsOfRows } from './paymentLines'
 import type { ProposedRecord } from '../../../../../../shared/app/proposalGroups'
