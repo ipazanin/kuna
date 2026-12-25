@@ -109,7 +109,7 @@ function toggle(): void {
           <slot name="header" />
         </div>
       </header>
-      <div v-if="$slots.default" v-show="!collapsed" :id="bodyId" class="flex min-w-0 grow flex-col pt-3">
+      <div v-if="$slots.default" v-show="!collapsed" :id="bodyId" class="flex min-w-0 grow flex-col pt-3" data-card-body>
         <slot />
       </div>
     </template>

@@ -793,6 +793,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         for (const problem of report.rowsLitPastLink) fail(scope, problem)
         for (const problem of report.narrowRowDetails) fail(scope, problem)
         for (const problem of report.disabledOffFade) fail(scope, problem)
+        for (const problem of report.cardHeaderGaps) fail(scope, problem)
         for (const problem of report.raggedRowDetails) fail(scope, problem)
         if (NEAR_FIGURE_SCREENS.includes(visit.name) && viewport.width <= NEAR_FIGURE_WIDEST) for (const far of report.farRowFigures) fail(scope, far)
         if (GRID_ROW_WIDTHS.includes(viewport.width)) for (const row of report.emptyGridRows) fail(scope, row)
@@ -918,6 +919,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.rowsLitPastLink,
               ...report.narrowRowDetails,
               ...report.disabledOffFade,
+              ...report.cardHeaderGaps,
               ...report.raggedRowDetails,
               ...report.emptyDialogBodies,
               ...report.dialogsUnderToasts,

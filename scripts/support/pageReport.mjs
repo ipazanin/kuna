@@ -2,6 +2,7 @@
  * What the visual check reads off a screen once it has settled: its size, text, icons and charts, and the layout faults it
  * lists by rule. Every key of the report is judged by a step of the visual check.
  */
+import { cardHeaderGapsOn } from './cardHeaderGaps.mjs'
 import { cardWidthsOn } from './cardWidths.mjs'
 import { disabledFadesOn } from './disabledFades.mjs'
 
@@ -10,7 +11,7 @@ const CARD_SELECTOR = '.rounded-card'
 
 /** The report of the page as it is now. */
 export async function readPage(page) {
-  return { ...(await page.evaluate(screenReportOnScreen, CARD_SELECTOR)), ...(await cardWidthsOn(page)), ...(await disabledFadesOn(page)) }
+  return { ...(await page.evaluate(screenReportOnScreen, CARD_SELECTOR)), ...(await cardWidthsOn(page)), ...(await disabledFadesOn(page)), ...(await cardHeaderGapsOn(page)) }
 }
 
 /** Runs in the page through `page.evaluate`, so it names nothing outside itself. */
