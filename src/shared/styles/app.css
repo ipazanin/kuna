@@ -113,7 +113,7 @@ body {
  * since a var on :root would read its width there.
  */
 @utility dialog-clears-toasts {
-  --dialog-toast-overlap: calc(50vw + min(50vw - 1rem, var(--dialog-width, var(--container-lg)) / 2) - var(--toast-start));
+  --dialog-toast-overlap: calc(50vw + min(50vw - 1rem, var(--dialog-width) / 2) - var(--toast-start));
   --dialog-toast-room: min(var(--toast-room), max(0px, var(--dialog-toast-overlap) * 1000));
   --dialog-room: calc(100dvh - 4rem - var(--dialog-toast-room));
   --dialog-lift: min(-50%, calc(50dvh - 2rem - var(--dialog-toast-room) - 100%));

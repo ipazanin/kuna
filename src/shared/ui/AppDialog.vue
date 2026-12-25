@@ -38,10 +38,11 @@ const props = withDefaults(
 const saveButton = computed(() => saveButtonOf(props.save?.adding ?? false))
 
 const WIDTHS = {
-  md: 'sm:max-w-md [--dialog-width:var(--container-md)]',
-  xl: 'sm:max-w-xl [--dialog-width:var(--container-xl)]',
-  '2xl': 'sm:max-w-2xl [--dialog-width:var(--container-2xl)]',
-  '3xl': 'sm:max-w-3xl [--dialog-width:var(--container-3xl)]',
+  md: '[--dialog-width:var(--container-md)]',
+  lg: '[--dialog-width:var(--container-lg)]',
+  xl: '[--dialog-width:var(--container-xl)]',
+  '2xl': '[--dialog-width:var(--container-2xl)]',
+  '3xl': '[--dialog-width:var(--container-3xl)]',
 } as const
 
 const phone = usePhoneLayout()
@@ -49,10 +50,7 @@ const reason = inject(CHANGES_REFUSED, ref(null))
 const refusal = computed(() => (props.changes ? reason.value : null))
 // A long body must not squeeze the header and footer, which keep their padding while the body scrolls. Full screen, the dialog ends above the toasts, and its footer stays at the foot when it has no body. Centred, it keeps to the room app.css leaves above them while it reaches over them.
 const ui = computed(() => ({
-  content: [
-    props.width === undefined ? '@container' : `@container ${WIDTHS[props.width]}`,
-    phone.value ? 'pb-toast-room' : 'dialog-clears-toasts sm:max-h-(--dialog-room) sm:translate-y-(--dialog-lift)',
-  ].join(' '),
+  content: `@container sm:max-w-(--dialog-width) ${WIDTHS[props.width ?? 'lg']} ${phone.value ? 'pb-toast-room' : 'dialog-clears-toasts sm:max-h-(--dialog-room) sm:translate-y-(--dialog-lift)'}`,
   header: 'shrink-0',
   footer: 'mt-auto shrink-0',
 }))
