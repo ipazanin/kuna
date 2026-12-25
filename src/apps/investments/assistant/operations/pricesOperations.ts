@@ -1,5 +1,5 @@
 import { holdingsWithFactProblems } from '../../holdings/domain/factProblems'
-import { words as holdingsWords } from '../../holdings/presentation/words'
+import { words as holdingsWords } from '../../holdings/application/words'
 import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
 import type { PricesFetchRun, PricesUpdate } from '../../prices/application/pricesUpdate'
 import type { QuotesOff } from '../../prices/application/quoteFetch'
@@ -160,7 +160,7 @@ export function pricesCards(appName: string, ports: PricesPorts): SideCards {
           }
           case 'facts': {
             const run = await ports.prices.askFactsAgain(held.instrument.id)
-            return run !== 'no-books' && run.kind === 'written' ? DONE : { kind: 'refused', reason: holdingsWords.details.problems.notAsked }
+            return run !== 'no-books' && run.kind === 'written' ? DONE : { kind: 'refused', reason: holdingsWords.notAsked }
           }
         }
       })()

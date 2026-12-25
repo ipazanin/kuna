@@ -1,6 +1,6 @@
 import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
 import { words as cardWords } from '../../../../shared/app/words'
-import { words as holdingsWords } from '../../holdings/presentation/words'
+import { words as holdingsWords } from '../../holdings/application/words'
 import { words as mailWords } from '../../mail/presentation/words'
 import { thresholdText } from '../../checks/presentation/checkLines'
 import { words as settingsWords } from '../../settings/presentation/words'
@@ -95,7 +95,7 @@ const VENDOR_NAMES: Readonly<Record<PriceSource, string>> = {
   twelvedata: vendorWords.twelveData.name,
   alphavantage: vendorWords.alphaVantage.name,
   coinbase: vendorWords.coinbase.name,
-  manual: holdingsWords.instrumentForm.manual,
+  manual: holdingsWords.manual,
 }
 
 /** A value JSON can write: the books keep a decimal as a whole number of its steps, which a card compares as its digits. */
@@ -223,7 +223,7 @@ function movedText(moved: Transfer['moved'], namesOf: ReadonlyMap<unknown, strin
 }
 
 function quotingText(quoted: Instrument['quoted']): string {
-  const label = holdingsWords.instrumentForm.quotings[quoted.kind]
+  const label = holdingsWords.quotings[quoted.kind]
   return quoted.kind === 'percent' ? words.proposals.bondQuoting(label, percentText(quoted.coupon), dayLabel(quoted.maturity)) : label
 }
 

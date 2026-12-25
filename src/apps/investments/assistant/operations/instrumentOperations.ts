@@ -4,7 +4,7 @@ import { fundMixChanges, fundMixFaults, fundMixTexts, mixLineTexts } from '../..
 import type { FundMix, FundMixTexts } from '../../holdings/domain/fundMixDraft'
 import { instrumentFaults, instrumentOfTexts, instrumentTexts, fieldsProposeTypedFactsOnly, withQuoting } from '../../holdings/domain/instrumentDraft'
 import type { InstrumentTexts } from '../../holdings/domain/instrumentDraft'
-import { fundMixErrors, instrumentErrors } from '../../holdings/presentation/words'
+import { fundMixErrors, instrumentErrors } from '../../holdings/application/words'
 import { FUND_DISTRIBUTIONS, INSTRUMENT_CLASSES, INSTRUMENT_TYPES, NEW_INSTRUMENT_DEFAULTS, PRICE_SOURCES, QUOTING_KINDS } from '../../workbook/domain/instrument'
 import type { Instrument } from '../../workbook/domain/instrument'
 import { INSTRUMENT_RECORDS } from '../../workbook/domain/investmentKinds'

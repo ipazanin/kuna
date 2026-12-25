@@ -1,6 +1,6 @@
 import { INSTRUMENT_WRITES } from '../../holdings/application/holdingWrites'
 import { TARGET_WRITES, replaceRows } from '../../holdings/application/mixWrites'
-import { words as holdingsWords } from '../../holdings/presentation/words'
+import { words as holdingsWords } from '../../holdings/application/words'
 import { writeCheck } from '../../checks/application/checkWrites'
 import { benchmarkChanges } from '../../performance/domain/benchmark'
 import { words as settingsWords } from '../../settings/presentation/words'
@@ -58,15 +58,14 @@ function groupOf(mix: Mix, line: TargetLine, card: CardBooks, at: number): MixGr
 
 /** The targets the dialog would save, each a percent above 0 and at most 100, once for each group, adding up to 100. */
 function wantedTargets(mix: Mix, lines: readonly TargetLine[], card: CardBooks): Omit<Target, 'id'>[] {
-  const dialog = holdingsWords.targets.dialog
   const wanted = lines.map((line, at): Omit<Target, 'id'> => {
     const percent = decimalOf(line.percent, `targets.${at}.percent`)
-    refuseOnErrors({ [`targets.${at}.percent`]: fitsPercent(percent) ? null : dialog.percentError })
+    refuseOnErrors({ [`targets.${at}.percent`]: fitsPercent(percent) ? null : holdingsWords.targets.percentError })
     return { slice: groupOf(mix, line, card, at), percent }
   })
   const groups = wanted.map((target) => target.slice.group)
   if (new Set(groups).size !== groups.length) throw new StepRefused(words.refusals.oneTargetEach)
-  if (sumDecimal(wanted.map((target) => target.percent)) !== HUNDRED_PERCENT) throw new StepRefused(dialog.whole)
+  if (sumDecimal(wanted.map((target) => target.percent)) !== HUNDRED_PERCENT) throw new StepRefused(holdingsWords.targets.whole)
   return wanted
 }
 

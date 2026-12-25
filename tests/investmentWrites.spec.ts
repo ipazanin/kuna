@@ -6,7 +6,7 @@ import { FUND_MIX_WRITES, TARGET_WRITES, replaceRows } from '../src/apps/investm
 import { fundMixChanges, fundMixFaults, fundMixTexts, mixLineTexts, mixSum } from '../src/apps/investments/holdings/domain/fundMixDraft'
 import { instrumentFaults, instrumentOfTexts, instrumentTexts, withQuoting } from '../src/apps/investments/holdings/domain/instrumentDraft'
 import { COUNTRY_ITEMS, SECTOR_ITEMS, typeItems } from '../src/apps/investments/holdings/presentation/instrumentForm'
-import { fundMixErrors, instrumentErrors } from '../src/apps/investments/holdings/presentation/words'
+import { fundMixErrors, instrumentErrors } from '../src/apps/investments/holdings/application/words'
 import { writeCheck } from '../src/apps/investments/checks/application/checkWrites'
 import { writeTransaction } from '../src/apps/investments/transactions/application/transactionWrites'
 import { listedTransactions, passesFilter, transactionCount, withImportFacts } from '../src/apps/investments/transactions/domain/listedTransactions'

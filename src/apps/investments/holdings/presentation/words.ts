@@ -1,9 +1,8 @@
-import type { FundMix, FundMixFaults, MixFault } from '../domain/fundMixDraft'
+import { en as holdingsEn, hr as holdingsHr } from '../application/words'
 import type { GainSource } from '../domain/gainSources'
-import type { HoldingGroup, HoldingsGrouping } from '../domain/holdingsList'
-import type { InstrumentFault, InstrumentFaults } from '../domain/instrumentDraft'
-import type { FundDistribution, InstrumentType, Quoting } from '../../workbook/domain/instrument'
-import type { Mix, Region, Sector } from '../../workbook/domain/mixGroup'
+import type { HoldingsGrouping } from '../domain/holdingsList'
+import type { Quoting } from '../../workbook/domain/instrument'
+import type { Mix } from '../../workbook/domain/mixGroup'
 import { language } from '../../../../shared/text/language'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { withFullStop } from '../../../../shared/text/withFullStop'
@@ -25,36 +24,11 @@ export const en = {
   }),
   groupBy: 'Group by',
   groupings: { class: 'By class', currency: 'By currency', none: 'No grouping' } satisfies Record<HoldingsGrouping, string>,
-  classes: {
-    stocks: 'Stocks',
-    bonds: 'Bonds',
-    'money-market': 'Money market',
-    crypto: 'Crypto',
-    gold: 'Gold',
-    cash: 'Cash and currencies',
-  } satisfies Record<HoldingGroup, string>,
-  types: { share: 'Share', fund: 'Fund or ETF', bond: 'Bond', gold: 'Physical gold', crypto: 'Crypto coin' } satisfies Record<InstrumentType, string>,
-  distributions: { accumulating: 'Accumulating', distributing: 'Distributing' } satisfies Record<FundDistribution, string>,
-  sectors: {
-    'information-technology': 'Information technology',
-    financials: 'Financials',
-    'health-care': 'Health care',
-    'consumer-discretionary': 'Consumer discretionary',
-    'consumer-staples': 'Consumer staples',
-    industrials: 'Industrials',
-    energy: 'Energy',
-    materials: 'Materials',
-    utilities: 'Utilities',
-    'real-estate': 'Real estate',
-    'communication-services': 'Communication services',
-  } satisfies Record<Sector, string>,
-  regions: {
-    world: 'World',
-    europe: 'Europe',
-    'north-america': 'North America',
-    'asia-pacific': 'Asia and Pacific',
-    'emerging-markets': 'Emerging markets',
-  } satisfies Record<Region, string>,
+  classes: holdingsEn.classes,
+  types: holdingsEn.types,
+  distributions: holdingsEn.distributions,
+  sectors: holdingsEn.sectors,
+  regions: holdingsEn.regions,
   find: 'Find a holding',
   findShort: 'Search',
   findCurrency: 'Find a currency',
@@ -190,7 +164,7 @@ export const en = {
       whenKeyless: (asked: string, again: string) => `Asked on ${asked}. Kuna asks again on ${again} in its daily fetch.`,
       noKey: (vendor: string) => `There is no ${vendor} key in this browser.`,
       askedNow: 'Asked again just now. This is what came back.',
-      notAsked: 'Kuna could not ask just now. Try again in a moment.',
+      notAsked: holdingsEn.notAsked,
       askAgain: 'Ask again',
       toSettings: 'Prices settings',
     },
@@ -310,8 +284,8 @@ export const en = {
     dialog: {
       description: 'The share each group should hold. Targets are set for one mix at a time.',
       mix: 'Mix',
-      whole: 'Targets add up to 100%',
-      percentError: 'A percent above 0, at most 100, or blank',
+      whole: holdingsEn.targets.whole,
+      percentError: holdingsEn.targets.percentError,
       cancel: 'Cancel',
       remove: 'Remove targets',
       saved: 'Targets saved',
@@ -363,7 +337,7 @@ export const en = {
       string
     >,
     quotedRereads: 'Trades already recorded are read this way too, so change it only to correct a mistake',
-    quotings: { unit: 'Per unit', percent: 'Percent of nominal (a bond)', gram: 'Per gram (physical gold)' } satisfies Record<Quoting['kind'], string>,
+    quotings: holdingsEn.quotings,
     coupon: 'Coupon',
     couponHelp: 'Paid once a year on the day of the maturity, in percent of the nominal',
     maturity: 'Maturity',
@@ -378,7 +352,7 @@ export const en = {
     currency: 'Quote currency',
     currencyHelp: 'The currency its price and trades are in',
     prices: 'Price source',
-    manual: 'Entered by hand',
+    manual: holdingsEn.manual,
     manualHelp: 'For a fund priced from its statement',
     sourceSymbol: 'Symbol at the source',
     sourceSymbolHelp: 'Blank takes the symbol above. Alpha Vantage writes a Xetra listing with .DEX after it. Coinbase names a coin by its euro pair, such as BTC-EUR.',
@@ -415,24 +389,6 @@ export const en = {
     },
     mixSum: (percent: string) => `Adds up to ${percent}%`,
     mixToFix: (mix: string) => `${mix} has a line to fix`,
-    errors: {
-      name: 'A name',
-      symbol: 'A symbol',
-      isin: 'An ISIN such as US0378331005, or blank',
-      isinTaken: (name: string) => `${name} has this ISIN already`,
-      exchange: 'Four letters or digits, or blank',
-      currency: 'Pick a currency',
-      ter: 'A yearly cost in percent such as 0.20, or blank',
-      quotedType: (type: string) => `This way of quoting goes with the type ${type}`,
-      coupon: 'A yearly coupon in percent such as 3.5',
-      couponOfBond: 'Only a bond quoted in percent has a coupon',
-      maturity: 'Pick a date',
-      maturityOfBond: 'Only a bond quoted in percent has a maturity',
-      mixGroup: 'Choose a group',
-      mixGroupTwice: 'On another line too',
-      mixPercent: 'A percent above 0, at most 100',
-      mixWhole: 'Lines that add up to 100%',
-    },
     add: 'Add holding',
     addBenchmark: 'Add benchmark',
     save: 'Save',
@@ -495,36 +451,11 @@ export const hr: Translation<typeof en> = {
   }),
   groupBy: 'Grupiraj po',
   groupings: { class: 'Po klasi', currency: 'Po valuti', none: 'Bez grupiranja' },
-  classes: {
-    stocks: 'Dionice',
-    bonds: 'Obveznice',
-    'money-market': 'Novčani fondovi',
-    crypto: 'Kriptovalute',
-    gold: 'Zlato',
-    cash: 'Novac i valute',
-  },
-  types: { share: 'Dionica', fund: 'Fond ili ETF', bond: 'Obveznica', gold: 'Fizičko zlato', crypto: 'Kriptovaluta' },
-  distributions: { accumulating: 'Akumulirajući', distributing: 'Distribuirajući' },
-  sectors: {
-    'information-technology': 'Informacijska tehnologija',
-    financials: 'Financije',
-    'health-care': 'Zdravstvo',
-    'consumer-discretionary': 'Ciklička potrošnja',
-    'consumer-staples': 'Osnovna potrošnja',
-    industrials: 'Industrija',
-    energy: 'Energija',
-    materials: 'Materijali',
-    utilities: 'Komunalne usluge',
-    'real-estate': 'Nekretnine',
-    'communication-services': 'Komunikacijske usluge',
-  },
-  regions: {
-    world: 'Svijet',
-    europe: 'Europa',
-    'north-america': 'Sjeverna Amerika',
-    'asia-pacific': 'Azija i Pacifik',
-    'emerging-markets': 'Tržišta u razvoju',
-  },
+  classes: holdingsHr.classes,
+  types: holdingsHr.types,
+  distributions: holdingsHr.distributions,
+  sectors: holdingsHr.sectors,
+  regions: holdingsHr.regions,
   find: 'Pretraži pozicije',
   findShort: 'Pretraži',
   findCurrency: 'Pretraži valute',
@@ -664,7 +595,7 @@ export const hr: Translation<typeof en> = {
       whenKeyless: (asked, again) => `Pitano ${asked}, a Kuna pita ponovno ${again} pri dnevnom dohvaćanju.`,
       noKey: (vendor) => `U ovom pregledniku nema ključa za ${vendor}.`,
       askedNow: 'Upravo je pitano ponovno. Ovo je stiglo.',
-      notAsked: 'Kuna sada nije mogla pitati. Pokušajte ponovno za trenutak.',
+      notAsked: holdingsHr.notAsked,
       askAgain: 'Pitaj ponovno',
       toSettings: 'Postavke cijena',
     },
@@ -800,8 +731,8 @@ export const hr: Translation<typeof en> = {
     dialog: {
       description: 'Udio koji bi svaka skupina trebala imati. Ciljevi se postavljaju za jednu raspodjelu odjednom.',
       mix: 'Raspodjela',
-      whole: 'Ciljevi zajedno trebaju činiti 100\u00a0%',
-      percentError: 'Postotak veći od 0, najviše 100, ili prazno',
+      whole: holdingsHr.targets.whole,
+      percentError: holdingsHr.targets.percentError,
       cancel: 'Odustani',
       remove: 'Ukloni ciljeve',
       saved: 'Ciljevi spremljeni',
@@ -850,7 +781,7 @@ export const hr: Translation<typeof en> = {
     quoted: 'Cijena je',
     quotedHelp: { unit: 'Cijena jedne jedinice, na primjer jedne dionice', percent: 'Cijena obveznice u postotku njezine nominale', gram: 'Cijena jednog grama, za fizičko zlato' },
     quotedRereads: 'Ovako se čitaju i već upisane transakcije, pa ovo mijenjajte samo radi ispravka pogreške',
-    quotings: { unit: 'Po jedinici', percent: 'Postotak nominale (obveznica)', gram: 'Po gramu (fizičko zlato)' },
+    quotings: holdingsHr.quotings,
     coupon: 'Kupon',
     couponHelp: 'Isplaćuje se jednom godišnje na dan dospijeća, u postotku nominale',
     maturity: 'Dospijeće',
@@ -865,7 +796,7 @@ export const hr: Translation<typeof en> = {
     currency: 'Valuta kotacije',
     currencyHelp: 'Valuta cijene i transakcija',
     prices: 'Izvor cijena',
-    manual: 'Ručni unos',
+    manual: holdingsHr.manual,
     manualHelp: 'Za fond kojem cijenu čitate s izvoda',
     sourceSymbol: 'Simbol kod izvora',
     sourceSymbolHelp: 'Prazno preuzima gornji simbol. Alpha Vantage burzi Xetra dodaje .DEX iza simbola. Coinbase kriptovalutu imenuje parom s eurom, npr. BTC-EUR.',
@@ -902,24 +833,6 @@ export const hr: Translation<typeof en> = {
     },
     mixSum: (percent) => `Zbroj je ${percent}\u00a0%`,
     mixToFix: (mix) => `${mix}: jedan redak treba ispraviti`,
-    errors: {
-      name: 'Upiši naziv',
-      symbol: 'Upiši simbol',
-      isin: 'ISIN, na primjer US0378331005, ili prazno',
-      isinTaken: (name) => `${name} već ima taj ISIN`,
-      exchange: 'Četiri slova ili znamenke, ili prazno',
-      currency: 'Odaberi valutu',
-      ter: 'Godišnji trošak u postotku, na primjer 0,20, ili prazno',
-      quotedType: (type) => `Uz ovaj način kotiranja ide vrsta: ${type}`,
-      coupon: 'Godišnji kupon u postotku, na primjer 3,5',
-      couponOfBond: 'Kupon ima samo obveznica koja kotira u postotku',
-      maturity: 'Odaberi datum',
-      maturityOfBond: 'Dospijeće ima samo obveznica koja kotira u postotku',
-      mixGroup: 'Odaberi skupinu',
-      mixGroupTwice: 'Već je u drugom retku',
-      mixPercent: 'Postotak veći od 0, najviše 100',
-      mixWhole: 'Retci koji se zbrajaju na 100\u00a0%',
-    },
     add: 'Dodaj poziciju',
     addBenchmark: 'Dodaj indeks',
     save: 'Spremi',
@@ -968,57 +881,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** The sentence under each field of the holding dialog that is wrong, or null. */
-export type InstrumentErrors = Readonly<Record<keyof InstrumentFaults, string | null>>
-
-function instrumentFaultText(fault: InstrumentFault | null): string | null {
-  if (fault === null) return null
-  switch (fault.kind) {
-    case 'isinTaken':
-      return words.instrumentForm.errors.isinTaken(fault.holder)
-    case 'quotedType':
-      return words.instrumentForm.errors.quotedType(words.types[fault.type])
-    default:
-      return words.instrumentForm.errors[fault.kind]
-  }
-}
-
-/** What the holding dialog says under each field a check found wrong. */
-export function instrumentErrors(faults: InstrumentFaults): InstrumentErrors {
-  return {
-    name: instrumentFaultText(faults.name),
-    type: instrumentFaultText(faults.type),
-    coupon: instrumentFaultText(faults.coupon),
-    maturity: instrumentFaultText(faults.maturity),
-    symbol: instrumentFaultText(faults.symbol),
-    isin: instrumentFaultText(faults.isin),
-    exchange: instrumentFaultText(faults.exchange),
-    currency: instrumentFaultText(faults.currency),
-    ter: instrumentFaultText(faults.ter),
-  }
-}
-
-export interface MixLineErrors {
-  readonly group: string | null
-  readonly percent: string | null
-}
-
-export interface FundMixErrors {
-  readonly lines: Readonly<Record<FundMix, readonly MixLineErrors[]>>
-  /** Why a mix with lines does not add up to 100%, or null. */
-  readonly whole: Readonly<Record<FundMix, string | null>>
-}
-
-function mixFaultText(fault: MixFault | null): string | null {
-  return fault === null ? null : words.instrumentForm.errors[fault.kind]
-}
-
-/** What the mix rows say under each line and under each mix a check found wrong. */
-export function fundMixErrors(faults: FundMixFaults): FundMixErrors {
-  const lines = (mix: FundMix): MixLineErrors[] => faults.lines[mix].map((line) => ({ group: mixFaultText(line.group), percent: mixFaultText(line.percent) }))
-  return {
-    lines: { sector: lines('sector'), country: lines('country') },
-    whole: { sector: mixFaultText(faults.whole.sector), country: mixFaultText(faults.whole.country) },
-  }
-}
