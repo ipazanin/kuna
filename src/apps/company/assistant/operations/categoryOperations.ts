@@ -11,8 +11,7 @@ import { rolesBesideClass } from '../../categories/domain/categoryClasses'
 import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, rolesOfText } from '../../categories/domain/categoryDrafts'
 import type { CategoryDraft } from '../../categories/domain/categoryDrafts'
 import { knownRoles } from '../../categories/domain/categoryGuards'
-import { words as categoryUseWords } from '../../categories/application/words'
-import { words as categoryWords } from '../../categories/presentation/words'
+import { words as categoryWords } from '../../categories/application/words'
 import { words as bookWords } from '../../workbook/application/words'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { BUCKETS } from '../../workbook/domain/bucket'
@@ -304,7 +303,7 @@ function deleteCategory(card: CompanyCard, step: ProposalStep): void {
   const recordsOfKind: RecordsOfKind = (kind) => recordsOfKindIn(records, kind)
   if (field['into'] === null) {
     const uses = categoryUses(recordsOfKind).get(slug)
-    if (uses !== undefined) throw new StepRefused(words.refusals.categories.stillNamed(uses.map(categoryUseWords.categoryUse).join(', ')))
+    if (uses !== undefined) throw new StepRefused(words.refusals.categories.stillNamed(uses.map(categoryWords.categoryUse).join(', ')))
     writeCategories(card, (drafts) => drafts.filter((_, place) => place !== draftAt(drafts, slug)), false)
     return
   }

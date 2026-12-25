@@ -1,35 +1,12 @@
+import { en as categoriesEn, hr as categoriesHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
-import type { VatTreatment } from '../../workbook/domain/vatTreatment'
 import { croatianBucket, croatianBucketName } from '../../workbook/domain/bucketNames'
-import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
-import type { CategoryFieldProblem } from '../domain/categoryDrafts'
-import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Dodaj, Odbaci, Vrati.
 // A category is kategorija, a family grupa and a bucket skupina. A role keeps its name as the tab stores it, and a bucket takes its Croatian name in quotes.
-
-/** A field problem of the categories editor in one language's words. */
-function categoryFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, problem: CategoryFieldProblem): string {
-  switch (problem.kind) {
-    case 'not-a-bucket':
-      return said.notABucket
-    case 'unknown-roles':
-      return said.unknownRoles(problem.roles.length, problem.roles.join(', '))
-    case 'unknown-vat':
-      return said.unknownVat
-    case 'share-range':
-      return said.shareRange
-    case 'only-operating':
-      return said.onlyOperating
-    case 'role-first':
-      return said.roleFirst(problem.role)
-    default:
-      return draftField(problem)
-  }
-}
 
 export const en = {
   saveBeforeDelete: 'Save or discard your changes first, because deleting a category in use saves right away.',
@@ -93,17 +70,7 @@ export const en = {
       bucket: (buckets: readonly string[]) => `This tax class allows only ${listInWords(buckets, 'or')}.`,
     },
     classesNote: 'The accountant keeps the books and decides each booking. Kuna uses these classes for its estimates.',
-    /** A VAT treatment among the choices, by its name, while the tab stores its code. */
-    vatTreatments: {
-      none: 'No VAT',
-      'deductible-25': 'Input VAT 25\u00a0%',
-      'deductible-13': 'Input VAT 13\u00a0%',
-      'deductible-5': 'Input VAT 5\u00a0%',
-      'reverse-charge': 'Reverse charge',
-      'foreign-vat': 'Foreign VAT',
-      representation: 'Representation',
-      'car-50': 'Passenger car, 50\u00a0%',
-    } satisfies Record<VatTreatment, string>,
+    vatTreatments: categoriesEn.vatTreatments,
     noMatch: 'No category matches these filters.',
     choose: 'Choose',
     colourOf: (name: string) => `Colour of ${name || 'this category'}`,
@@ -164,16 +131,7 @@ export const en = {
     restored: 'Suggestion restored',
     notRestored: 'Not restored',
   },
-  /** What the categories editor says beside a field it cannot save. */
-  fields: {
-    notABucket: 'Not one of the six buckets',
-    unknownRoles: (count: number, roles: string) => `Not ${count === 1 ? 'a role' : 'roles'} the app knows: ${roles}`,
-    unknownVat: 'Not a VAT treatment the app knows',
-    shareRange: 'A whole number from 0 to 100',
-    onlyOperating: 'Only an operating category holds a share',
-    roleFirst: (role: string) => `Give a category the ${role} role first`,
-  },
-  categoryField: (problem: CategoryFieldProblem): string => categoryFieldIn(en.fields, editorEn.draftField, problem),
+  fields: categoriesEn.fields,
   page: {
     category: 'Category',
     addTitle: 'Add a category',
@@ -265,16 +223,7 @@ export const hr: Translation<typeof en> = {
       bucket: (buckets) => `Ovaj porezni tretman dopušta samo skupinu ${listInWords(buckets, 'or')}.`,
     },
     classesNote: 'Knjige vodi računovođa i on odlučuje o svakom knjiženju. Kuna ove porezne tretmane koristi za svoje procjene.',
-    vatTreatments: {
-      none: 'Bez PDV-a',
-      'deductible-25': 'Pretporez 25\u00a0%',
-      'deductible-13': 'Pretporez 13\u00a0%',
-      'deductible-5': 'Pretporez 5\u00a0%',
-      'reverse-charge': 'Prijenos porezne obveze',
-      'foreign-vat': 'Strani PDV',
-      representation: 'Reprezentacija',
-      'car-50': 'Osobni automobil, 50\u00a0%',
-    },
+    vatTreatments: categoriesHr.vatTreatments,
     noMatch: 'Nijedna kategorija ne odgovara ovim filtrima.',
     choose: 'Odaberi',
     colourOf: (name) => (name === '' ? 'Boja ove kategorije' : `Boja kategorije „${name}”`),
@@ -331,15 +280,7 @@ export const hr: Translation<typeof en> = {
     restored: 'Prijedlog je vraćen',
     notRestored: 'Nije vraćeno',
   },
-  fields: {
-    notABucket: 'Nije jedna od šest skupina',
-    unknownRoles: (count, roles) => `${plural({ one: 'Uloga koju', few: 'Uloge koje', other: 'Uloge koje' }, count)} aplikacija ne poznaje: ${roles}`,
-    unknownVat: 'Aplikacija ne poznaje taj PDV tretman',
-    shareRange: 'Cijeli broj od 0 do 100',
-    onlyOperating: `Udio može imati samo kategorija skupine ${croatianBucket('operating')}`,
-    roleFirst: (role) => `Najprije nekoj kategoriji dajte ulogu ${role}`,
-  },
-  categoryField: (problem) => categoryFieldIn(hr.fields, editorHr.draftField, problem),
+  fields: categoriesHr.fields,
   page: {
     category: 'Kategorija',
     addTitle: 'Dodaj kategoriju',
@@ -368,8 +309,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** A VAT treatment as the categories editor names it, or as stored for one it does not know. */
-export function vatTreatmentLabel(treatment: string): string {
-  return Object.entries(words.categories.vatTreatments).find(([value]) => value === treatment)?.[1] ?? treatment
-}

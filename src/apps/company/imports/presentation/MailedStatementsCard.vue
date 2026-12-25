@@ -26,7 +26,7 @@ import { today } from '../../../../shared/calendar/civilDate'
 import { useDryRun } from './useDryRun'
 import { useStatementSync } from './useStatementSync'
 import { words } from './words'
-import { statementInWords } from './statementInWords'
+import { statementInWords } from '../application/statementInWords'
 
 const store = useWorkbook()
 const statements = useStatementSync()

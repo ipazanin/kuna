@@ -7,11 +7,11 @@ import UInput from '@nuxt/ui/components/Input.vue'
 
 import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountLink, accountPeriodNamed, accountSlugNamed, editAccountLink } from './accountLinks'
 import { handoverWords } from './sourceHandoverWords'
-import { SOURCE_NAMES } from './sourcesInWords'
 import { unreadInWords } from './unreadInWords'
 import { words } from './words'
 import { installedPack } from '../../packs/packContribution'
 import { accountUses, periodsRefusalText, writeAccount } from '../application/accountWrites'
+import { SOURCE_NAMES } from '../application/sourcesInWords'
 import { words as refusalWords } from '../application/words'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft, storedAccountAt, unreadAccounts } from '../domain/accountDrafts'
 import type { AccountDraft, AccountFieldProblem } from '../domain/accountDrafts'
@@ -175,7 +175,7 @@ const namedTwice = computed(() => {
 })
 
 const errors = computed(() => {
-  const worded = (problem: AccountFieldProblem): string => (problem.kind === 'used-above' ? words.page.nameTaken(typed.value.account.trim().toLowerCase()) : words.accountField(problem))
+  const worded = (problem: AccountFieldProblem): string => (problem.kind === 'used-above' ? words.page.nameTaken(typed.value.account.trim().toLowerCase()) : refusalWords.accountField(problem))
   const found = draftErrorsInWords(accountDraftErrors(drafts.value, usedNames.value), worded).get(index.value) ?? {}
   // A period's own problem is said under that period, so the field as a whole says only why the write would refuse the periods.
   return { account: found.account ?? null, currency: found.currency ?? null, iban: ibanRefusal.value, sources: periodsCheck.value.fault }

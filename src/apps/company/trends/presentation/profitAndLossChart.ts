@@ -7,7 +7,7 @@ import { formatChartMoney, formatMoney } from '../../../../shared/money/moneyFor
 import type { LegendEntry } from '../../../../shared/ui/ChartLegend.vue'
 import type { DrillChart } from '../../filters/presentation/chartDrill'
 import { shownBucketLines } from '../../settings/domain/profitAndLossLabels'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import type { Settings } from '../../settings/domain/settings'
 import type { ProfitAndLossLine } from '../../workbook/domain/bucketTotals'
 import type { MonthOfProfitAndLoss } from '../domain/monthlyProfitAndLoss'

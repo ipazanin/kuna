@@ -6,10 +6,26 @@ import { withFullStop } from '../../../../shared/text/withFullStop'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { SlugRefusal } from '../../workbook/domain/slug'
+import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
 import { en as bookEn, hr as bookHr } from '../../workbook/application/recordWords'
+import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
+import type { CurrencyFault } from '../../settings/domain/settings'
+import type { AccountFieldProblem } from '../domain/accountDrafts'
 import type { AccountRefusal, AccountUse } from '../domain/accountGuards'
 
-// Croatian addresses the reader as vi, written lowercase inside a sentence.
+// Croatian addresses the reader as vi, written lowercase inside a sentence. A bank account is račun u banci, since račun alone is an invoice here. A ledger row is stavka.
+
+/** A field problem of an account in one language's words. */
+function accountFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, currencyFault: (fault: CurrencyFault) => string, problem: AccountFieldProblem): string {
+  switch (problem.kind) {
+    case 'period':
+      return said.period[problem.problem]
+    case 'currency':
+      return currencyFault(problem.fault)
+    default:
+      return draftField(problem)
+  }
+}
 
 /** What names an account, such as "3 ledger rows", in the language of the words given. */
 function accountUseIn(said: typeof en, use: AccountUse): string {
@@ -50,6 +66,22 @@ export const en = {
   },
   /** What names an account outside its tab, as a refusal and the edit page's lock say it. */
   ledgerRows: (count: number): EnglishForms => ({ one: `${count} ledger row`, other: `${count} ledger rows` }),
+  rowsFrom: { mail: "Bank's statements", providerFile: 'Camt file you import', byHand: 'By hand' },
+  page: {
+    bank: 'Bank',
+    rowsFrom: 'Where its rows come from',
+  },
+  fromDay: (day: string) => `from ${day}`,
+  /** What the account's edit page says beside a sources field it cannot save. */
+  fields: {
+    period: {
+      'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
+      'not-a-day': 'A day, such as 1 Jan 2026',
+      'after-earlier': 'Each source starts after the one above.',
+      'same-as-earlier': 'A source follows another source, not itself.',
+    },
+  },
+  accountField: (problem: AccountFieldProblem): string => accountFieldIn(en.fields, bookEn.draftField, settingsEn.settings.currencyFault, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -67,6 +99,21 @@ export const hr: Translation<typeof en> = {
     undoAfterHandover: 'Novi izvor od tada je donio stavke za te dane, pa bi poništavanje zadržalo obje. Umjesto toga vratite dan na stranici za uređivanje računa.',
   },
   ledgerRows: (count) => ({ one: `${count} stavka evidencije`, few: `${count} stavke evidencije`, other: `${count} stavki evidencije` }),
+  rowsFrom: { mail: 'Izvodi banke', providerFile: 'Camt datoteka koju uvezete', byHand: 'Ručno' },
+  page: {
+    bank: 'Banka',
+    rowsFrom: 'Odakle dolaze stavke',
+  },
+  fromDay: (day) => `od ${day}`,
+  fields: {
+    period: {
+      'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',
+      'not-a-day': 'Dan, na primjer 1. 1. 2026.',
+      'after-earlier': 'Svaki izvor počinje nakon onoga iznad.',
+      'same-as-earlier': 'Izvor slijedi drugi izvor, ne sebe.',
+    },
+  },
+  accountField: (problem) => accountFieldIn(hr.fields, bookHr.draftField, settingsHr.settings.currencyFault, problem),
 }
 
 export const words = language === 'hr' ? hr : en

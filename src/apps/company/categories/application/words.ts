@@ -7,6 +7,9 @@ import { installedPack } from '../../packs/packContribution'
 import { croatianBucket } from '../../workbook/domain/bucketNames'
 import { en as bookEn, hr as bookHr } from '../../workbook/application/recordWords'
 import type { SlugRefusal } from '../../workbook/domain/slug'
+import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
+import type { VatTreatment } from '../../workbook/domain/vatTreatment'
+import type { CategoryFieldProblem } from '../domain/categoryDrafts'
 import type { CategoryRefusal, CategoryUse } from '../domain/categoryGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence.
@@ -65,6 +68,26 @@ function refusalIn(said: typeof en.refusals, uses: typeof en.uses, slugRefusal: 
   }
 }
 
+/** A field problem of the categories editor in one language's words. */
+function categoryFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, problem: CategoryFieldProblem): string {
+  switch (problem.kind) {
+    case 'not-a-bucket':
+      return said.notABucket
+    case 'unknown-roles':
+      return said.unknownRoles(problem.roles.length, problem.roles.join(', '))
+    case 'unknown-vat':
+      return said.unknownVat
+    case 'share-range':
+      return said.shareRange
+    case 'only-operating':
+      return said.onlyOperating
+    case 'role-first':
+      return said.roleFirst(problem.role)
+    default:
+      return draftField(problem)
+  }
+}
+
 export const en = {
   /** Why a change to the categories is refused. */
   refusals: {
@@ -93,6 +116,27 @@ export const en = {
     rules: (ids: string) => `the rules ${ids}`,
     ruleWithoutId: 'one without an id',
   },
+  /** A VAT treatment among the choices, by its name, while the tab stores its code. */
+  vatTreatments: {
+    none: 'No VAT',
+    'deductible-25': 'Input VAT 25 %',
+    'deductible-13': 'Input VAT 13 %',
+    'deductible-5': 'Input VAT 5 %',
+    'reverse-charge': 'Reverse charge',
+    'foreign-vat': 'Foreign VAT',
+    representation: 'Representation',
+    'car-50': 'Passenger car, 50 %',
+  } satisfies Record<VatTreatment, string>,
+  /** What the categories editor says beside a field it cannot save. */
+  fields: {
+    notABucket: 'Not one of the six buckets',
+    unknownRoles: (count: number, roles: string) => `Not ${count === 1 ? 'a role' : 'roles'} the app knows: ${roles}`,
+    unknownVat: 'Not a VAT treatment the app knows',
+    shareRange: 'A whole number from 0 to 100',
+    onlyOperating: 'Only an operating category holds a share',
+    roleFirst: (role: string) => `Give a category the ${role} role first`,
+  },
+  categoryField: (problem: CategoryFieldProblem): string => categoryFieldIn(en.fields, bookEn.draftField, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -123,6 +167,30 @@ export const hr: Translation<typeof en> = {
     rules: (ids) => `pravila ${ids}`,
     ruleWithoutId: 'jedno bez oznake',
   },
+  vatTreatments: {
+    none: 'Bez PDV-a',
+    'deductible-25': 'Pretporez 25 %',
+    'deductible-13': 'Pretporez 13 %',
+    'deductible-5': 'Pretporez 5 %',
+    'reverse-charge': 'Prijenos porezne obveze',
+    'foreign-vat': 'Strani PDV',
+    representation: 'Reprezentacija',
+    'car-50': 'Osobni automobil, 50 %',
+  },
+  fields: {
+    notABucket: 'Nije jedna od šest skupina',
+    unknownRoles: (count, roles) => `${plural({ one: 'Uloga koju', few: 'Uloge koje', other: 'Uloge koje' }, count)} aplikacija ne poznaje: ${roles}`,
+    unknownVat: 'Aplikacija ne poznaje taj PDV tretman',
+    shareRange: 'Cijeli broj od 0 do 100',
+    onlyOperating: `Udio može imati samo kategorija skupine ${croatianBucket('operating')}`,
+    roleFirst: (role) => `Najprije nekoj kategoriji dajte ulogu ${role}`,
+  },
+  categoryField: (problem) => categoryFieldIn(hr.fields, bookHr.draftField, problem),
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A VAT treatment as the categories editor names it, or as stored for one it does not know. */
+export function vatTreatmentLabel(treatment: string): string {
+  return Object.entries(words.vatTreatments).find(([value]) => value === treatment)?.[1] ?? treatment
+}

@@ -29,7 +29,7 @@ import { likeCaption } from '../../../../shared/ai/presentation/copiedRowsWords'
 import { TWIN_CHOICES, twinWords } from '../../../../shared/ai/presentation/copiedRowsWords'
 import type { TwinChoice } from '../../../../shared/ai/presentation/copiedRowsWords'
 import { words } from './words'
-import { statementInWords } from './statementInWords'
+import { statementInWords } from '../application/statementInWords'
 
 const props = defineProps<{
   statement: DryRunStatement

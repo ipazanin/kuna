@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 
 import { BUCKETS } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
-import { bucketLabel, bucketLabelsOf } from '../../workbook/presentation/bucketWords'
+import { bucketLabel, bucketLabelsOf } from '../../workbook/application/bucketWords'
 import { typedBucketLabel } from '../domain/settings'
 import type { Settings } from '../domain/settings'
 

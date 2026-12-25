@@ -564,7 +564,7 @@ describe('settings and onboarding in Croatian', () => {
   it('shows the bucket labels Kuna wrote in Croatian and writes them back as stored', async () => {
     const { DEFAULT_SETTINGS, parseSettings, settingsTabEntries, bucketLabel } = await inCroatian(async () => ({
       ...(await import('../src/apps/company/settings/domain/settings')),
-      ...(await import('../src/apps/company/workbook/presentation/bucketWords')),
+      ...(await import('../src/apps/company/workbook/application/bucketWords')),
     }))
     const read = parseSettings([
       { key: 'label_operating', value: 'Operating cost' },

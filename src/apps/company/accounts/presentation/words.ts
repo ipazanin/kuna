@@ -1,24 +1,8 @@
+import { en as accountsEn, hr as accountsHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
-import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
-import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
-import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
-import type { CurrencyFault } from '../../settings/domain/settings'
-import type { AccountFieldProblem } from '../domain/accountDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A bank account is račun u banci, since račun alone is an invoice here. A ledger row is stavka.
-
-/** A field problem of an account in one language's words. */
-function accountFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, currencyFault: (fault: CurrencyFault) => string, problem: AccountFieldProblem): string {
-  switch (problem.kind) {
-    case 'period':
-      return said.period[problem.problem]
-    case 'currency':
-      return currencyFault(problem.fault)
-    default:
-      return draftField(problem)
-  }
-}
 
 export const en = {
   title: 'Accounts',
@@ -60,7 +44,7 @@ export const en = {
     subtitle: 'The five the bank booked last on this account',
     all: (count: number): EnglishForms => ({ one: `All ${count} row`, other: `All ${count} rows` }),
   },
-  rowsFrom: { mail: "Bank's statements", providerFile: 'Camt file you import', byHand: 'By hand' },
+  rowsFrom: accountsEn.rowsFrom,
   details: 'Details',
   page: {
     addTitle: 'Add an account',
@@ -76,8 +60,8 @@ export const en = {
     currency: 'Currency',
     booksCurrency: (code: string) => `The books' currency, ${code}`,
     findCurrency: 'Find a currency',
-    bank: 'Bank',
-    rowsFrom: 'Where its rows come from',
+    bank: accountsEn.page.bank,
+    rowsFrom: accountsEn.page.rowsFrom,
     sourcesHelp: "Each later source takes over on its day. The bank's statement mail needs its first day, as the mail search starts there.",
     sourceOf: (place: number) => (place === 1 ? 'First source' : `Source ${place}`),
     firstFrom: 'From',
@@ -108,17 +92,8 @@ export const en = {
     one: `${bank} holds ${count} ${currency} account, so a recipe cannot tell which one a file is for.`,
     other: `${bank} holds ${count} ${currency} accounts, so a recipe cannot tell which one a file is for.`,
   }),
-  fromDay: (day: string) => `from ${day}`,
-  /** What the account's edit page says beside a sources field it cannot save. */
-  fields: {
-    period: {
-      'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
-      'not-a-day': 'A day, such as 1 Jan 2026',
-      'after-earlier': 'Each source starts after the one above.',
-      'same-as-earlier': 'A source follows another source, not itself.',
-    },
-  },
-  accountField: (problem: AccountFieldProblem): string => accountFieldIn(en.fields, editorEn.draftField, settingsEn.settings.currencyFault, problem),
+  fromDay: accountsEn.fromDay,
+  fields: accountsEn.fields,
 }
 
 export const hr: Translation<typeof en> = {
@@ -161,7 +136,7 @@ export const hr: Translation<typeof en> = {
     subtitle: 'Pet koje je banka zadnje proknjižila na ovom računu',
     all: (count) => ({ one: `Sve stavke (${count})`, few: `Sve stavke (${count})`, other: `Sve stavke (${count})` }),
   },
-  rowsFrom: { mail: 'Izvodi banke', providerFile: 'Camt datoteka koju uvezete', byHand: 'Ručno' },
+  rowsFrom: accountsHr.rowsFrom,
   details: 'Pojedinosti',
   page: {
     addTitle: 'Dodaj račun u banci',
@@ -177,8 +152,8 @@ export const hr: Translation<typeof en> = {
     currency: 'Valuta',
     booksCurrency: (code) => `Valuta datoteke, ${code}`,
     findCurrency: 'Pretraži valute',
-    bank: 'Banka',
-    rowsFrom: 'Odakle dolaze stavke',
+    bank: accountsHr.page.bank,
+    rowsFrom: accountsHr.page.rowsFrom,
     sourcesHelp: 'Svaki sljedeći izvor preuzima od svog dana. Pošta banke s izvodima treba svoj prvi dan, jer pretraga pošte počinje od njega.',
     sourceOf: (place) => (place === 1 ? 'Prvi izvor' : `Izvor ${place}`),
     firstFrom: 'Od',
@@ -211,16 +186,8 @@ export const hr: Translation<typeof en> = {
     few: `${bank} ima ${count} računa u valuti ${currency}, pa recept ne može razaznati za koji je datoteka.`,
     other: `${bank} ima ${count} računa u valuti ${currency}, pa recept ne može razaznati za koji je datoteka.`,
   }),
-  fromDay: (day) => `od ${day}`,
-  fields: {
-    period: {
-      'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',
-      'not-a-day': 'Dan, na primjer 1. 1. 2026.',
-      'after-earlier': 'Svaki izvor počinje nakon onoga iznad.',
-      'same-as-earlier': 'Izvor slijedi drugi izvor, ne sebe.',
-    },
-  },
-  accountField: (problem) => accountFieldIn(hr.fields, editorHr.draftField, settingsHr.settings.currencyFault, problem),
+  fromDay: accountsHr.fromDay,
+  fields: accountsHr.fields,
 }
 
 export const words = language === 'hr' ? hr : en

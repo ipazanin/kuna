@@ -15,7 +15,7 @@ import CategoryPicker from '../../transactions/presentation/CategoryPicker.vue'
 import { categoryMoveOf, deleteCategoryInto, joinedInWords, keptInWords } from '../application/categoryWrites'
 import type { KeptByMove } from '../domain/categoryMove'
 import { useSettings } from '../../settings/application/useSettings'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import { words } from './words'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 

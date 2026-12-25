@@ -27,11 +27,14 @@ function parameterNames(sentence: (...args: never[]) => unknown): string[] {
     .filter((name) => name !== '')
 }
 
-/** Every sentence of the words but the record labels, which quote the file's cells, each rendered with made-up arguments, by its path. */
+/**
+ * Every sentence of the words each rendered with made-up arguments, by its path. It leaves out the record labels, which quote the file's cells,
+ * and `draftField`, which only picks one of the `fields` read here.
+ */
 function sentences(words: object, path = ''): [string, string][] {
   return Object.entries(words).flatMap(([key, value]): [string, string][] => {
     const at = path === '' ? key : `${path}.${key}`
-    if (at === 'labels') return []
+    if (at === 'labels' || at === 'draftField') return []
     if (typeof value === 'string') return [[at, value]]
     if (typeof value === 'function') {
       const said: unknown = value(...parameterNames(value as (...args: never[]) => unknown).map(argumentOf))

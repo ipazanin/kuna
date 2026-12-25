@@ -5,7 +5,7 @@ import type { SelectMenuItem } from '@nuxt/ui/components/SelectMenu.vue'
 
 import { bucketTone } from '../../../../shared/charts/chartTokens'
 import { useSettings } from '../../settings/application/useSettings'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import { BUCKETS } from '../../workbook/domain/bucket'

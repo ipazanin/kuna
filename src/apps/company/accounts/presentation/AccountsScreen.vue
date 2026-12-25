@@ -4,7 +4,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import { accountLink, newAccountLink } from './accountLinks'
-import { SOURCE_NAMES } from './sourcesInWords'
+import { SOURCE_NAMES } from '../application/sourcesInWords'
 import { unreadInWords } from './unreadInWords'
 import { words } from './words'
 import { latestBalances } from '../../cash/domain/balances'

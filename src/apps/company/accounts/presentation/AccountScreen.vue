@@ -5,7 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountSlugNamed, editAccountLink, newAccountLink } from './accountLinks'
 import { unreadAccounts } from '../domain/accountDrafts'
-import { SOURCE_NAMES } from './sourcesInWords'
+import { SOURCE_NAMES } from '../application/sourcesInWords'
 import { unreadInWords } from './unreadInWords'
 import { words } from './words'
 import { accountRowsDrill, bankRowCount, dayBalances, latestBalances } from '../../cash/domain/balances'

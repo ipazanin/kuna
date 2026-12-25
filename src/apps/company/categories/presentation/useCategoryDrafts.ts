@@ -20,7 +20,8 @@ import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithCla
 import { draftsOverReload, keepsUsedName } from '../../workbook/domain/recordDrafts'
 import type { CategoryDraft } from '../domain/categoryDrafts'
 import { categoryClassMessages } from './categoryClassMessages'
-import { vatTreatmentLabel, words } from './words'
+import { words } from './words'
+import { vatTreatmentLabel, words as fieldWords } from '../application/words'
 
 /** What the categories' drafts are checked against: the roles core and the pack know, the pack's classes and what it says of each, and whether the owner share shows. */
 export interface CategoryDraftRules {
@@ -60,7 +61,7 @@ export function useCategoryDrafts(rules: CategoryDraftRules) {
   )
   /** The field errors of the drafts, a field's own error before what its tax class says. */
   const errors = computed(() => {
-    const found = draftErrorsInWords(categoryDraftErrors(drafts.value, usedNames.value, rules.roles(), rules.shares()), words.categoryField)
+    const found = draftErrorsInWords(categoryDraftErrors(drafts.value, usedNames.value, rules.roles(), rules.shares()), fieldWords.categoryField)
     return new Map(
       drafts.value.flatMap((_, index) => {
         const merged = { ...classMessages.value.errors.get(index), ...found.get(index) }

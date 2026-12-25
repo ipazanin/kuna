@@ -1,5 +1,5 @@
-import { en as importsEn, hr as importsHr } from '../../imports/presentation/words'
-import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
+import { en as importsEn, hr as importsHr } from '../../imports/application/words'
+import { en as accountsEn, hr as accountsHr } from '../../accounts/application/words'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'

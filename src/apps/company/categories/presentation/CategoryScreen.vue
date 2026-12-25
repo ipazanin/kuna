@@ -26,7 +26,7 @@ import { installedPack } from '../../packs/packContribution'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
 import { conditionInWords } from '../../rules/domain/ruleSummary'
 import { useSettings } from '../../settings/application/useSettings'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import { CATEGORIES_LINK, categoryNamed, editCategoryLink, ruleLink } from '../../sorting/presentation/sortingLinks'
 import { countedLedger } from '../../transactions/domain/countedLedger'
 import { listedRows } from '../../transactions/domain/listedRows'
@@ -36,7 +36,8 @@ import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { bookingOfAdvance } from '../../workbook/domain/workbook'
 import { categoryFigures } from '../domain/categoryFigures'
-import { vatTreatmentLabel, words } from './words'
+import { words } from './words'
+import { vatTreatmentLabel } from '../application/words'
 
 /**
  * One category: what it counts over every month, its bucket, family and VAT treatment, what it counted each month, the rules that

@@ -1,7 +1,7 @@
 import { fieldsOf, madeOrRefused, textOrKept } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { accountUses, writeAccount } from '../../accounts/application/accountWrites'
-import { words as accountWords } from '../../accounts/presentation/words'
+import { words as accountWords } from '../../accounts/application/words'
 import { words as bookWords } from '../../workbook/application/words'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts } from '../../accounts/domain/accountDrafts'

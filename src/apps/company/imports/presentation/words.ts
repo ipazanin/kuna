@@ -1,10 +1,11 @@
+import { en as importsEn, hr as importsHr } from '../application/words'
 import { en as sharedEn, hr as sharedHr } from '../../../../shared/recipes/presentation/words'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
-import type { TableKind, TableRecipeField, TableRecipeProblem } from '../domain/tableRecipes'
+import type { TableRecipeProblem } from '../domain/tableRecipes'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A bank statement is izvod, a ledger row stavka, a row of the bank's own file redak, the ledger evidencija and a dry run probni uvoz.
@@ -24,7 +25,7 @@ export const en = {
     sampleTable: 'Bank export',
     reading: 'Reading the file',
     removeFile: (fileName: string) => `Remove ${fileName}`,
-    recipe: 'Recipe',
+    recipe: importsEn.panel.recipe,
     recipeFits: "How this bank's export reads. A saved recipe fits the file.",
     recipeMissing: 'No saved recipe fits this file. Write one from what the file looks like.',
     noHeader: "No header row was found in the file's first rows, so there are no columns to pick.",
@@ -83,18 +84,8 @@ export const en = {
     waitsForReview: 'Waits for review',
   },
   recipe: {
-    fields: {
-      date: 'Day',
-      amount: 'Amount',
-      debit: 'Money out',
-      credit: 'Money in',
-      balance: 'Balance',
-      counterparty: 'Counterparty',
-      counterpartyIban: 'Counterparty IBAN',
-      description: 'Description',
-      reference: 'Bank reference',
-    } satisfies Record<TableRecipeField, string>,
-    kinds: { entry: 'Entries', 'left-out': 'Rows left out, counted' } satisfies Record<TableKind, string>,
+    fields: importsEn.recipe.fields,
+    kinds: importsEn.recipe.kinds,
     title: 'Import recipe',
     addTitle: 'Add an import recipe',
     editTitle: 'Edit import recipe',
@@ -110,7 +101,7 @@ export const en = {
       unreadable: 'Kuna cannot keep the recipe as written. Check its columns and kinds.',
     } satisfies Record<TableRecipeProblem['kind'], string>,
   },
-  statementOn: (sequence: string, day: string) => `Statement ${sequence} of ${day}`,
+  statementOn: importsEn.statementOn,
   mailed: {
     title: "From the bank's mail",
     subtitle: "Each sync reads the bank's statement mail and files the statements the ledger lacks.",
@@ -154,7 +145,7 @@ export const hr: Translation<typeof en> = {
     sampleTable: 'Izvoz iz banke',
     reading: 'Čitanje datoteke',
     removeFile: (fileName) => `Ukloni ${fileName}`,
-    recipe: 'Recept',
+    recipe: importsHr.panel.recipe,
     recipeFits: 'Kako se čita izvoz ove banke. Datoteci odgovara spremljeni recept.',
     recipeMissing: 'Ovoj datoteci ne odgovara nijedan spremljeni recept. Napišite ga prema onome kako datoteka izgleda.',
     noHeader: 'U prvim retcima datoteke nije pronađen redak zaglavlja, pa nema stupaca za odabir.',
@@ -226,18 +217,8 @@ export const hr: Translation<typeof en> = {
     waitsForReview: 'Čeka provjeru',
   },
   recipe: {
-    fields: {
-      date: 'Dan',
-      amount: 'Iznos',
-      debit: 'Isplata',
-      credit: 'Uplata',
-      balance: 'Saldo',
-      counterparty: 'Druga strana',
-      counterpartyIban: 'IBAN druge strane',
-      description: 'Opis',
-      reference: 'Bankovna referenca',
-    },
-    kinds: { entry: 'Stavke', 'left-out': 'Izostavljeni retci, prebrojeni' },
+    fields: importsHr.recipe.fields,
+    kinds: importsHr.recipe.kinds,
     title: 'Recept za uvoz',
     addTitle: 'Dodaj recept za uvoz',
     editTitle: 'Uredi recept za uvoz',
@@ -253,7 +234,7 @@ export const hr: Translation<typeof en> = {
       unreadable: 'Kuna ne može spremiti recept ovako napisan. Provjerite njegove stupce i vrste.',
     },
   },
-  statementOn: (sequence, day) => `Izvod ${sequence} od ${day}`,
+  statementOn: importsHr.statementOn,
   mailed: {
     title: 'Iz pošte banke',
     subtitle: 'Svaka sinkronizacija čita poštu banke s izvodima i upisuje izvode kojih još nema u evidenciji.',

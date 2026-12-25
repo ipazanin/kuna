@@ -7,6 +7,7 @@ import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { Translation } from '../../../../shared/text/translation'
+import type { TableKind, TableRecipeField } from '../domain/tableRecipes'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A bank statement is izvod, a ledger row stavka and the ledger evidencija. Filing a statement writes its rows into the ledger, so it is upisati.
@@ -50,6 +51,24 @@ export const en = {
     keepsRowId: (label: string) => `The ledger row "${label}" keeps the id it was given, since split parts and assets find it by that id.`,
     statementsFill: (account: string) => `${account} takes its rows from the bank's statements, so a sheet's or a copied row does not go on it.`,
   },
+  panel: {
+    recipe: 'Recipe',
+  },
+  recipe: {
+    fields: {
+      date: 'Day',
+      amount: 'Amount',
+      debit: 'Money out',
+      credit: 'Money in',
+      balance: 'Balance',
+      counterparty: 'Counterparty',
+      counterpartyIban: 'Counterparty IBAN',
+      description: 'Description',
+      reference: 'Bank reference',
+    } satisfies Record<TableRecipeField, string>,
+    kinds: { entry: 'Entries', 'left-out': 'Rows left out, counted' } satisfies Record<TableKind, string>,
+  },
+  statementOn: (sequence: string, day: string) => `Statement ${sequence} of ${day}`,
 }
 
 export const hr: Translation<typeof en> = {
@@ -86,6 +105,24 @@ export const hr: Translation<typeof en> = {
     keepsRowId: (label) => `Stavka evidencije „${label}” zadržava ID koji je dobila jer je po njemu pronalaze dijelovi podjela i sredstva.`,
     statementsFill: (account) => `Račun „${account}” dobiva stavke iz izvoda banke, pa stavka tablice ili prepisanog izvoda ne ide na njega.`,
   },
+  panel: {
+    recipe: 'Recept',
+  },
+  recipe: {
+    fields: {
+      date: 'Dan',
+      amount: 'Iznos',
+      debit: 'Isplata',
+      credit: 'Uplata',
+      balance: 'Saldo',
+      counterparty: 'Druga strana',
+      counterpartyIban: 'IBAN druge strane',
+      description: 'Opis',
+      reference: 'Bankovna referenca',
+    },
+    kinds: { entry: 'Stavke', 'left-out': 'Izostavljeni retci, prebrojeni' },
+  },
+  statementOn: (sequence, day) => `Izvod ${sequence} od ${day}`,
 }
 
 export const words = language === 'hr' ? hr : en

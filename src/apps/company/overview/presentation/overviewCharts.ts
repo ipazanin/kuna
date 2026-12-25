@@ -2,7 +2,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { DonutPart } from '../../../../shared/ui/DonutCard.vue'
 import { inSentence } from '../../settings/presentation/profitAndLossWords'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import { lineShown } from '../../settings/domain/profitAndLossLabels'
 import type { Settings } from '../../settings/domain/settings'
 import type { DrillTarget } from '../../filters/domain/drillTarget'

@@ -7,6 +7,7 @@ import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
 import type { Translation } from '../../../../shared/text/translation'
 import { listInWords } from '../../../../shared/text/listInWords'
+import type { DraftFieldProblem } from '../domain/recordDrafts'
 import type { SlugNoun, SlugProblem, SlugRefusal } from '../domain/slug'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -25,6 +26,20 @@ const SLUG_NOUNS: Readonly<Record<SlugNoun, { readonly one: string; readonly of:
 /** "a category", "an account". */
 function withArticle(noun: string): string {
   return `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`
+}
+
+/** A field problem of a tab editor in one language's words. */
+function draftFieldIn(said: typeof en.fields, problem: DraftFieldProblem): string {
+  switch (problem.kind) {
+    case 'required':
+      return said.required
+    case 'used-above':
+      return said.usedAbove
+    case 'keeps-name':
+      return said.keepsName(problem.name)
+    case 'slug-format':
+      return said.slugFormat
+  }
 }
 
 export const en = {
@@ -67,6 +82,14 @@ export const en = {
   },
   /** Why a new IBAN on the accounts or the clients tab is refused. */
   notAnIban: (iban: string) => `"${iban}" is not a valid IBAN.`,
+  /** What a tab editor says beside a field it cannot save. */
+  fields: {
+    required: 'Required',
+    usedAbove: 'Already used above',
+    keepsName: (name: string) => `${name} is in use, so it keeps its name`,
+    slugFormat: 'Lower-case letters, digits and single hyphens',
+  },
+  draftField: (problem: DraftFieldProblem): string => draftFieldIn(en.fields, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -108,6 +131,13 @@ export const hr: Translation<typeof en> = {
     }
   },
   notAnIban: (iban) => `„${iban}” nije ispravan IBAN.`,
+  fields: {
+    required: 'Obavezno',
+    usedAbove: 'Već se koristi iznad',
+    keepsName: (name) => `„${name}” je u upotrebi, pa zadržava naziv`,
+    slugFormat: 'Mala slova, znamenke i pojedinačne crtice',
+  },
+  draftField: (problem) => draftFieldIn(hr.fields, problem),
 }
 
 export const words = language === 'hr' ? hr : en

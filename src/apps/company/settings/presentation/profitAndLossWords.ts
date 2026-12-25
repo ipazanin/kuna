@@ -1,6 +1,6 @@
 import { listInWords } from '../../../../shared/text/listInWords'
 import type { ProfitAndLossLine } from '../../workbook/domain/bucketTotals'
-import { bucketLabel } from '../../workbook/presentation/bucketWords'
+import { bucketLabel } from '../../workbook/application/bucketWords'
 import { BUCKET_LINES, shownBucketLines } from '../domain/profitAndLossLabels'
 import type { Settings } from '../domain/settings'
 import { words } from '../domain/words'

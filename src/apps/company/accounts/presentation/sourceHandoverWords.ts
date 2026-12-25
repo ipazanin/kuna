@@ -1,5 +1,5 @@
 import { words } from './words'
-import { SOURCE_NAMES } from './sourcesInWords'
+import { SOURCE_NAMES } from '../application/sourcesInWords'
 import type { SourceHandover } from '../domain/sourceHandover'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { givenDaysLine, handedDaysLine } from '../../../../shared/app/sourceDaysWords'
