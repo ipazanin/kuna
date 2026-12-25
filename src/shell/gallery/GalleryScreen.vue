@@ -410,14 +410,12 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
-          <div class="px-4 pb-4 sm:px-5">
-            <div class="-mt-0.5 flex items-center gap-2 type-body max-sm:-mt-3">
-              Net taxes
-              <InfoPopover subject="net taxes" definition="Taxes paid minus refunds, divided by client revenue for the same period." />
-              <InfoPopover subject="the colours">
-                <div class="p-3"><ChartLegend :entries="BUCKET_LEGEND.slice(0, 4)" /></div>
-              </InfoPopover>
-            </div>
+          <div class="opening-controls flex items-center gap-2 px-4 pb-4 type-body sm:px-5 sm:[--opening-room:--spacing(0.5)]">
+            Net taxes
+            <InfoPopover subject="net taxes" definition="Taxes paid minus refunds, divided by client revenue for the same period." />
+            <InfoPopover subject="the colours">
+              <div class="p-3"><ChartLegend :entries="BUCKET_LEGEND.slice(0, 4)" /></div>
+            </InfoPopover>
           </div>
         </AppCard>
         <AppCard title="ChoiceButtons" subtitle="One of a few choices, the picked one solid and pressed.">
@@ -532,7 +530,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           class="@max-8xl:basis-full"
         >
           <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
-            <HomeLink label="Kuna, Home" look="standard" class="-mt-1.5 max-w-60 max-sm:-mt-2.5" />
+            <HomeLink label="Kuna, Home" look="standard" class="opening-controls max-w-60 max-sm:[--opening-room:--spacing(2.5)]" />
             <HomeLink label="Kuna, Home" look="quiet" class="max-w-60" />
           </div>
         </AppCard>

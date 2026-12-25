@@ -283,7 +283,7 @@ function openDetail(opened: AskableDetail): void {
       >
         <ul class="route-list flex flex-col px-4 pb-3 sm:px-5">
           <FigureAsk v-for="entry in marginal" :key="entry.title" v-slot="{ ask, askLabel, marked }" :detail="entry">
-            <li class="flex items-center gap-1" v-bind="marked">
+            <li class="opening-row flex items-center gap-1" v-bind="marked">
               <button type="button" class="route-row" :aria-label="words.panel.openRoute(entry.title)" @click="openDetail(entry)">
                 <span class="min-w-0 text-start type-body">{{ entry.title }}</span>
                 <MoneyText :cents="entry.cents" class="shrink-0 type-card-title" />
@@ -335,11 +335,6 @@ function openDetail(opened: AskableDetail): void {
   gap: 0.75rem;
   padding-block: 0.75rem;
   border-radius: var(--radius-control);
-}
-
-/* The first route reaches up over its padding, so its words start where the list does and a hovered route keeps its padding like the others. */
-.route-list > li:first-child {
-  margin-top: -0.75rem;
 }
 
 .route-list > li + li {

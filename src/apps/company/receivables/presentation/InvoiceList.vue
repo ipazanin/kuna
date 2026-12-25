@@ -58,7 +58,7 @@ const STATUS = {
 
 <template>
   <ul class="flex flex-col @container" data-testid="invoice-list">
-    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :to="invoice.to" class="invoice-row" data-testid="invoice-row">
+    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :to="invoice.to" class="invoice-row opening-row" data-testid="invoice-row">
       <div class="invoice-head">
         <div class="invoice-id min-w-0">
           <p class="flex min-w-0 items-baseline gap-2">
@@ -99,12 +99,8 @@ const STATUS = {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  padding: 0.625rem 0;
-}
-
-/* The first row reaches up over its padding, so its words start where the list does and a hovered row keeps its padding like the others. */
-.invoice-row:first-child {
-  margin-top: -0.625rem;
+  --opening-room: 0.625rem;
+  padding: var(--opening-room) 0;
 }
 
 .invoice-row + .invoice-row {

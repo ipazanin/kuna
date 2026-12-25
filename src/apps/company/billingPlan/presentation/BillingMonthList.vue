@@ -40,7 +40,7 @@ function toggle(month: MonthKey): void {
 
 <template>
   <ol class="flex flex-col" data-testid="billing-months">
-    <li v-for="month in months" :id="`billing-month-${month.month}`" :key="month.month" class="month" :data-selected="month.month === selected || undefined">
+    <li v-for="month in months" :id="`billing-month-${month.month}`" :key="month.month" class="month opening-row" :data-selected="month.month === selected || undefined">
       <button
         type="button"
         class="month-toggle focus-inset"
@@ -109,14 +109,14 @@ function toggle(month: MonthKey): void {
 </template>
 
 <style scoped>
-/* The first month reaches up by the room above its label, so its label starts where the list does. A phone's month is taller than its least height, so only its padding sits above the label. */
-.month:first-child {
-  margin-top: -0.875rem;
+/* The room above a month's label in its 3 rem toggle. A phone's month is taller than that, so only its padding sits above the label. */
+.month {
+  --opening-room: 0.875rem;
 }
 
 @media (max-width: 639px) {
-  .month:first-child {
-    margin-top: -0.5rem;
+  .month {
+    --opening-room: 0.5rem;
   }
 }
 

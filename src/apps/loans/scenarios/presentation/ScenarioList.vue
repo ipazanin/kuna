@@ -22,7 +22,7 @@ defineProps<{
         :key="row.key"
         as="li"
         :to="scenarioLink(row.kept.scenario)"
-        class="border-t border-default px-4 py-2.5 first:-mt-2.5 first:border-t-0 sm:px-5"
+        class="opening-row border-t border-default px-4 py-(--opening-room) [--opening-room:--spacing(2.5)] first:border-t-0 sm:px-5"
         :data-scenario="row.key"
         data-testid="scenario-row"
       >

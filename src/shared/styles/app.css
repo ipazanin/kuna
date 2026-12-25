@@ -748,6 +748,46 @@ section + section > .group-row:not(tr) {
 }
 
 /*
+ * A row or a line of controls of its own making that opens a card's body reaches up by the room it keeps above its words, as a ListRow does.
+ * A row marked `opening-row` keeps a ListRow's 12 px, or the `--opening-room` it sets beside its own padding. A line of ghost or link buttons,
+ * switches or popover buttons marked `opening-controls` keeps a small button's padding, nothing beside a switch, and on a phone half of what
+ * the 44 px tap height adds to the line's own line height. Its first line is one line of words, and the line takes its controls' line
+ * height when they are smaller than its own text. A link that ends a sentence moves to its own line on a phone, so the sentence's
+ * words open the line there. A control taller or shorter than a small button sets the line's `--opening-room` itself. Either may sit
+ * in an item, a group and a wrapper.
+ */
+[data-card-body] > :is(.opening-row, .opening-controls):first-child,
+[data-card-body] > :first-child > :is(.opening-row, .opening-controls):first-child,
+[data-card-body] > :first-child > :first-child > :is(.opening-row, .opening-controls):first-child,
+[data-card-body] > :first-child > :first-child > :first-child > :is(.opening-row, .opening-controls):first-child,
+[data-card-body] > :first-child > :first-child > :first-child > :first-child > :is(.opening-row, .opening-controls):first-child {
+  margin-top: calc(-1 * var(--opening-room, 0.75rem));
+}
+
+/* The room sits in the components layer, so a line's own `[--opening-room:…]` wins over it. */
+@layer components {
+  .opening-controls {
+    --opening-room: 0.375rem;
+  }
+
+  @media (min-width: 640px) {
+    .opening-controls:has([role='switch']) {
+      --opening-room: 0px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .opening-controls {
+      --opening-room: calc((44px - 1lh) / 2);
+    }
+
+    .opening-controls:has(.inline-target) {
+      --opening-room: 0px;
+    }
+  }
+}
+
+/*
  * A list of ListRows in a card that may run across the page, such as a screen's newest entries or the cards of a tab, ends each amount
  * 40rem from where its title starts, whatever the row opens, so the eye does not lose the line between the name and the figure. The frame
  * around a row's words keeps to them, so an arrow and a control at the end, such as a receipt camera or the move buttons, stay beside the

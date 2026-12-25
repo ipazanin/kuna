@@ -78,12 +78,12 @@ const chart = computed(() => (view.value === null ? null : forecastChart(view.va
       <DashboardGrid>
         <AppCard :title="words.panel.profitAndLoss" :subtitle="words.panel.profitAndLossSubtitle" collapse-id="year.forecast-pl" :summary="view.profitAndLossSummary" start-collapsed>
           <div class="px-4 pb-3 sm:px-5">
-            <BuildUpList :lines="view.profitAndLoss" test-id="forecast-profit-and-loss" class="-mt-3" />
+            <BuildUpList :lines="view.profitAndLoss" test-id="forecast-profit-and-loss" />
           </div>
         </AppCard>
         <AppCard :title="words.panel.pdReturn" :subtitle="words.panel.pdReturnSubtitle" collapse-id="year.forecast-pd" :summary="view.pdReturnSummary" start-collapsed>
           <div class="px-4 pb-3 sm:px-5">
-            <BuildUpList :lines="view.pdReturn" test-id="forecast-pd-return" class="-mt-3" />
+            <BuildUpList :lines="view.pdReturn" test-id="forecast-pd-return" />
           </div>
         </AppCard>
       </DashboardGrid>
@@ -98,7 +98,7 @@ const chart = computed(() => (view.value === null ? null : forecastChart(view.va
       >
         <div class="px-4 pb-3 sm:px-5">
           <p v-if="view.runway" class="pb-2 type-body">{{ words.panel.runwayBefore(view.runway.lasts ?? '') }}<MoneyText :cents="view.runway.monthlyCost" />{{ words.panel.runwayAfter }}</p>
-          <BuildUpList :lines="view.cashMonths" test-id="forecast-cash-months" :class="{ '-mt-3': !view.runway }" />
+          <BuildUpList :lines="view.cashMonths" test-id="forecast-cash-months" />
         </div>
       </AppCard>
 

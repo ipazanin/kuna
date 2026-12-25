@@ -21,7 +21,7 @@ function moveRow(place: number, step: -1 | 1): void {
     subtitle="Moves a row of an ordered list one place up or down, off at either end, 44 px on a phone. The second row's write runs, and the last list takes no moves, as while the file is read-only."
   >
     <ol class="flex flex-col px-4 pb-3 sm:px-5" data-testid="gallery-move-buttons">
-      <li v-for="(name, place) in order" :key="name" class="flex items-center gap-2 border-b border-default first:-mt-3 last:border-b-0">
+      <li v-for="(name, place) in order" :key="name" class="opening-row flex items-center gap-2 border-b border-default last:border-b-0">
         <span class="min-w-0 flex-1 py-2 break-words type-row-title">{{ name }}</span>
         <MoveButtons
           :up-label="`Move ${name} up`"

@@ -54,7 +54,7 @@ function domId(key: string): string {
 
 <template>
   <ul class="flex flex-col" :data-testid="testId">
-    <li v-for="line in lines" :key="line.key" class="line-row" :class="{ 'is-total': line.total }">
+    <li v-for="line in lines" :key="line.key" class="line-row opening-row" :class="{ 'is-total': line.total }">
       <div class="line-head">
         <button
           v-if="opens(line)"
@@ -98,6 +98,21 @@ function domId(key: string): string {
 </template>
 
 <style scoped>
+/* A line with a caption grows past its 44 px, so only its padding sits above its words. */
+.line-row:has(> .line-head .type-caption) {
+  --opening-room: 0.375rem;
+}
+
+/* A line with no caption keeps 12 px above its words, also when its label wraps, and its 44 px from the room below them. */
+.line-row:not(:has(> .line-head .type-caption)) :is(.line-toggle, .line-plain) {
+  align-items: flex-start;
+  padding-block: 0.75rem 0.375rem;
+}
+
+.line-row:not(:has(> .line-head .type-caption)) .line-chevron {
+  margin-block: 0.125rem;
+}
+
 .line-row + .line-row {
   border-top: 1px solid var(--border-default);
 }
@@ -121,13 +136,14 @@ function domId(key: string): string {
   flex: 1;
   align-items: center;
   gap: 0.375rem;
-  padding-block: 0.75rem;
+  padding-block: 0.375rem;
   text-align: start;
 }
 
 .line-plain {
   padding-inline-start: 1.375rem;
 }
+
 .line-toggle {
   border-radius: var(--radius-control);
 }

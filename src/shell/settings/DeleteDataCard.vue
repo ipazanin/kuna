@@ -44,11 +44,9 @@ async function deleteKeys(): Promise<void> {
 
 <template>
   <AppCard :title="card.title" :subtitle="card.subtitle" data-testid="delete-data-card">
-    <div class="px-4 pb-4 sm:px-5 sm:pb-5">
-      <div class="-mt-1.5 flex flex-wrap gap-2 max-sm:-mt-3.5">
-        <UButton icon="i-lucide-trash-2" :label="card.all.action" color="error" variant="ghost" size="sm" data-testid="delete-kuna" @click="deletingAll = true" />
-        <UButton icon="i-lucide-trash-2" :label="text.action" color="error" variant="ghost" size="sm" data-testid="delete-keys" @click="open = true" />
-      </div>
+    <div class="opening-controls flex flex-wrap gap-2 px-4 pb-4 leading-4 sm:px-5 sm:pb-5">
+      <UButton icon="i-lucide-trash-2" :label="card.all.action" color="error" variant="ghost" size="sm" data-testid="delete-kuna" @click="deletingAll = true" />
+      <UButton icon="i-lucide-trash-2" :label="text.action" color="error" variant="ghost" size="sm" data-testid="delete-keys" @click="open = true" />
     </div>
     <DeleteKunaDialog v-model:open="deletingAll" />
     <AppDialog v-model:open="open" :title="text.confirmTitle" :description="text.confirmDescription" :dismissible="!deleting">
