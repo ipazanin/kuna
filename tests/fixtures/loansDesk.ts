@@ -72,6 +72,7 @@ export const EXAMPLE_RECORDS: Readonly<Record<string, string>> = {
 /** A Loans file where every operation's example has what it needs, with the chat's refs and the cards it was shown. */
 export interface LoansDesk {
   readonly store: WorkbookStore<LoansBooks>
+  readonly reads: ChatReads
   readonly cards: CheckedProposal[]
   ref(kind: string, id: string): string
   propose(steps: readonly { readonly op: string; readonly input: unknown; readonly as?: string }[]): ReturnType<typeof proposeChanges>
@@ -98,6 +99,7 @@ export async function loansDesk(used: Set<string>): Promise<LoansDesk> {
   const proposers = new Map([['loans', loansProposer(store, FILE_OPEN)]])
   return {
     store,
+    reads,
     cards,
     ref: (kind, id) => reads.refs.recordRef({ app: 'loans', kind, id }),
     propose: (steps) =>

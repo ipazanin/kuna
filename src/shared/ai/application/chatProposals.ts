@@ -1,7 +1,7 @@
 import { ATTACHMENT_REF, NONE_REF, cardWarnings } from '../../app/assistantOperations'
 import type { AppProposer, CheckedProposal, ProposalField, ProposalStep } from '../../app/assistantOperations'
 import { words } from '../../app/words'
-import { plainAmount } from '../../money/money'
+import { moneyFromAmount, plainAmount } from '../../money/money'
 import type { ChatAttachment } from '../domain/chatAttachments'
 import type { ChatFigure, ChatRefs } from '../domain/chatRefs'
 import { schemaProblems } from '../domain/strictSchema'
@@ -31,35 +31,40 @@ function parsed(input: string): Record<string, unknown> | null {
   }
 }
 
-/** The figures a proposal's amounts named by ref, and whether one named no figure Kuna handed out. */
-interface NamedFigures {
-  readonly figures: ChatFigure[]
-  unknown: boolean
+/** An amount a step's field holds, by the field's path such as `parts[1].amount`, with the figure it took or null for a typed number. */
+interface PlacedAmount {
+  readonly path: string
+  readonly cents: number
+  readonly figure: ChatFigure | null
 }
 
 /**
- * Puts the figure's number in place of a figure's ref at `path` of a record, an amount field the operation names. A list on
- * the way is read entry by entry, so `parts.amount` reaches each part. A number or a null stays, and text that is no figure's
- * ref is noted as unknown.
+ * Puts the figure's number in place of a figure's ref at `path` of a record, an amount field the operation names, and records
+ * every amount it reads in `placed`, in the order it reads them. A list on the way is read entry by entry, so `parts.amount`
+ * reaches each part. A null stays. Gives false for text that is no figure's ref.
  */
-function figuresInPlace(record: Record<string, unknown>, path: readonly string[], refs: ChatRefs, named: NamedFigures): void {
+function figuresInPlace(record: Record<string, unknown>, path: readonly string[], within: string, refs: ChatRefs, placed: PlacedAmount[]): boolean {
   const [name, ...inner] = path
-  if (name === undefined || !Object.hasOwn(record, name)) return
+  if (name === undefined || !Object.hasOwn(record, name)) return true
   const held = record[name]
+  const fieldPath = `${within}${name}`
   if (inner.length > 0) {
-    for (const object of Array.isArray(held) ? held : [held]) {
-      if (object !== null && typeof object === 'object' && !Array.isArray(object)) figuresInPlace(object as Record<string, unknown>, inner, refs, named)
-    }
-    return
+    const objects: readonly unknown[] = Array.isArray(held) ? held : [held]
+    return objects.every((object, index) => {
+      if (object === null || typeof object !== 'object' || Array.isArray(object)) return true
+      return figuresInPlace(object as Record<string, unknown>, inner, Array.isArray(held) ? `${fieldPath}[${index}].` : `${fieldPath}.`, refs, placed)
+    })
   }
-  if (typeof held !== 'string') return
+  if (typeof held === 'number' && Number.isFinite(held)) {
+    placed.push({ path: fieldPath, cents: moneyFromAmount(held), figure: null })
+    return true
+  }
+  if (typeof held !== 'string') return true
   const figure = refs.figureOf(FIGURE_REF.exec(held.trim())?.[1] ?? '')
-  if (figure === null) {
-    named.unknown = true
-    return
-  }
-  named.figures.push(figure)
+  if (figure === null) return false
+  placed.push({ path: fieldPath, cents: figure.cents, figure })
   record[name] = Number(plainAmount(figure.cents))
+  return true
 }
 
 /** A field with the working of the worked-out figure its new value shows, matched by the amount, of either sign. */
@@ -130,7 +135,7 @@ function spelledItems(items: readonly unknown[], names: readonly string[], pseud
  * written, so a rule covers each, and so does a list field of a list's items named as `list.field`. A field of refs holds one
  * ref or a list of them, and a ref may sit in an object or in a list's items, named by its path such as `list.object.field`.
  * A figure's ref in a field the operation lists under `amounts` becomes the figure's number before the app plans the step,
- * and the figure goes into `named`. Or why not, in a sentence.
+ * and the step carries the figure by the field's path. Every amount the step holds goes into `amounts`. Or why not, in a sentence.
  */
 function resolvedStep(
   app: string,
@@ -139,14 +144,16 @@ function resolvedStep(
   names: Set<string>,
   reads: ChatReads,
   attachments: readonly ChatAttachment[],
-  named: NamedFigures,
+  amounts: PlacedAmount[],
 ): ProposalStep | string {
   const operation = proposer.operations.find((candidate) => candidate.name === step.op)
   if (operation === undefined) return `There is no such operation. Take it from ${app}/op.`
   const input = parsed(step.input)
   if (input === null) return `The input of ${operation.name} is not a JSON object.`
-  for (const path of operation.amounts ?? []) figuresInPlace(input, path.split('.'), reads.refs, named)
-  if (named.unknown) return `${operation.name}: an amount is text that is not the ref of a figure Kuna handed out in this chat. Write a number, or the ref work_out returned.`
+  const placed: PlacedAmount[] = []
+  if (!(operation.amounts ?? []).every((path) => figuresInPlace(input, path.split('.'), '', reads.refs, placed)))
+    return `${operation.name}: an amount is text that is not the ref of a figure Kuna handed out in this chat. Write a number, or the ref work_out returned.`
+  amounts.push(...placed)
   const problems = schemaProblems(input, operation.input)
   if (problems.length > 0) return `${operation.name}: ${problems.join('. ')}. Its page ${app}/op/${operation.name} shows its input and an example that works.`
   /** The id a ref stands for, a `$` name as it is, or null for neither. */
@@ -186,7 +193,7 @@ function resolvedStep(
     if (operation.creates === null || !TEMPORARY_NAME.test(step.as)) return `${operation.name}: "as" takes a name starting with $, on a step that makes something.`
     names.add(step.as)
   }
-  return { operation: operation.name, input: resolved, as: step.as }
+  return { operation: operation.name, input: resolved, as: step.as, figures: placed.flatMap(({ path, figure }) => (figure === null ? [] : [{ path, figure }])) }
 }
 
 /**
@@ -206,10 +213,10 @@ export async function proposeChanges(
   if (proposer === undefined) return refusal('Nothing can be proposed in that app yet. Say what to do and link its screen.')
   if (input.steps.length === 0) return refusal('A proposal needs at least one step.')
   const names = new Set<string>()
-  const named: NamedFigures = { figures: [], unknown: false }
+  const amounts: PlacedAmount[] = []
   const steps: ProposalStep[] = []
   for (const step of input.steps) {
-    const resolved = resolvedStep(input.app, proposer, step, names, reads, attachments, named)
+    const resolved = resolvedStep(input.app, proposer, step, names, reads, attachments, amounts)
     if (typeof resolved === 'string') return refusal(resolved)
     steps.push(resolved)
   }
@@ -221,7 +228,8 @@ export async function proposeChanges(
     const sent = checked.refused.map((reason) => labelLeaving(reason, reads) ?? REFUSED_ABOUT_AN_EMPLOYEE).join(' ')
     return { text: sent, isError: true, read: { kind: 'refusal', app: reads.readers.get(input.app)?.name ?? input.app } }
   }
-  showProposal(input.app, withWorking(checked, named.figures), input.next)
+  const figures = amounts.flatMap(({ figure }) => (figure === null ? [] : [figure]))
+  showProposal(input.app, withWorking(checked, figures), input.next)
   const shown = `The card shows ${checked.count} changes. Nothing is written until the person accepts.`
   const warned = cardWarnings(checked)
   const told = [

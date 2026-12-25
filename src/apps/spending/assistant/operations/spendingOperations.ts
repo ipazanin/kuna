@@ -137,7 +137,7 @@ function plannedSteps(
     if (as !== null && id !== undefined) made.set(as, id)
   }
 
-  for (const [at, { operation, input, as }] of steps.entries()) {
+  for (const [at, { operation, input, as, figures }] of steps.entries()) {
     // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
     const field = input as Readonly<Record<string, never>>
     const book = readSpendingBook(records())
@@ -148,7 +148,7 @@ function plannedSteps(
       continue
     }
     if (isShortcutStep(operation)) {
-      const written = writeShortcutStep(unit, book, records(), operation, field, idOf)
+      const written = writeShortcutStep(unit, book, records(), operation, field, figures, idOf)
       if (written !== null) madeAs(as, 'shortcut' in written ? written.shortcut.shortcut.id : written.entry.row.id)
       continue
     }
@@ -169,11 +169,11 @@ function plannedSteps(
       continue
     }
     if (isLimitStep(operation)) {
-      writeLimitStep(unit, book, records(), field, idOf)
+      writeLimitStep(unit, book, records(), field, figures, idOf)
       continue
     }
     if (isAccountStep(operation)) {
-      const { added, move, handover } = writeAccountStep(unit, book, records(), operation, field, idOf)
+      const { added, move, handover } = writeAccountStep(unit, book, records(), operation, field, figures, idOf)
       if (move !== null) moves.push(move)
       if (handover !== null) handovers.push(handover)
       madeAs(as, added?.id)
@@ -184,15 +184,15 @@ function plannedSteps(
       continue
     }
     if (isEntryStep(operation)) {
-      madeAs(as, writeEntryStep(unit, book, records(), operation, field, idOf, loans)?.row.id)
+      madeAs(as, writeEntryStep(unit, book, records(), operation, field, figures, idOf, loans)?.row.id)
       continue
     }
     if (isTransferStep(operation)) {
-      writeTransferStep(unit, book, records(), operation, field, idOf)
+      writeTransferStep(unit, book, records(), operation, field, figures, idOf)
       continue
     }
     if (isSplitStep(operation)) {
-      writeSplitStep(unit, book, records(), operation, field, idOf)
+      writeSplitStep(unit, book, records(), operation, field, figures, idOf)
       continue
     }
     if (isRecipeStep(operation)) {

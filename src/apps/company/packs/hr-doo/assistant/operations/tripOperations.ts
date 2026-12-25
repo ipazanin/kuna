@@ -323,7 +323,14 @@ const BLANK_LEG: TripLegDraft = { date: '', from: '', to: '', km: '' }
 const BLANK_COST: TripCostDraft = { date: '', kind: '', description: '', amount: '', foreignAmount: '', currency: '', paidBy: '' }
 
 /** One trip step through the Trips screen's writes, or false for an operation that is not a trip's. */
-export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operation, input }: ProposalStep, idOf: (value: unknown) => string, anonymising: boolean, rates: RateBook): boolean {
+export function plannedTripStep(
+  unit: UnitOfWork,
+  books: CompanyBooks,
+  { operation, input }: Pick<ProposalStep, 'operation' | 'input'>,
+  idOf: (value: unknown) => string,
+  anonymising: boolean,
+  rates: RateBook,
+): boolean {
   if (anonymising && NAMES_A_PERSON.has(operation)) throw new StepRefused(words.refusals.tripsStayOnDevice)
   // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
   const field = input as Field

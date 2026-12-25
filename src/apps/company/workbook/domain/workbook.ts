@@ -4,6 +4,8 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { anchorWindow } from '../../../../shared/calendar/ledgerWindow'
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
+import { EURO, currencyCodeOf } from '../../../../shared/money/currencyCode'
+import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { negateMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { naturalOrder } from '../../../../shared/text/naturalOrder'
@@ -307,6 +309,11 @@ export interface Workbook {
   /** Each pack's part, by its key's name, which `packPart` reads. */
   readonly packParts: Readonly<Record<string, unknown>>
   readonly problems: readonly WorkbookProblem[]
+}
+
+/** The books' currency, which every amount of the company is in, or euros when the settings name no currency Kuna knows. */
+export function booksCurrencyOf(workbook: Pick<Workbook, 'settings'>): CurrencyCode {
+  return currencyCodeOf(workbook.settings.currency) ?? EURO
 }
 
 /** The day of the newest transaction, or null when the ledger holds none. */

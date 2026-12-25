@@ -10,8 +10,8 @@ import { ACCOUNT_KINDS, BY_HAND_SOURCES, NEW_ACCOUNT_DEFAULTS, SPENDING_SOURCES,
 import type { Account, AccountKind, SourcesRefusal, SpendingPeriod } from '../../workbook/domain/account'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { ACCOUNT_RECORDS } from '../../workbook/domain/spendingKinds'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -139,12 +139,14 @@ export function writeAccountStep(
   records: SpendingRecords,
   operation: string,
   field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
   idOf: (value: unknown) => string,
 ): AccountStepWritten {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
   if (operation === 'add-account') {
     const currency = currencyCodeOf(field['currency'])
     if (currency === null) throw new StepRefused(words.refusals.unknownCurrency)
+    refuseOtherCurrency(figures, currency, 'opening')
     const typed = {
       name: field['name'],
       kind: field['kind'] as AccountKind,
@@ -166,6 +168,7 @@ export function writeAccountStep(
     const before = accountOf(field['account'])
     const currency = field['currency'] === null ? before.currency : currencyCodeOf(field['currency'])
     if (currency === null) throw new StepRefused(words.refusals.unknownCurrency)
+    refuseOtherCurrency(figures, currency, 'opening')
     const typedBank = field['bank'] as string | null
     const move = field['openedOn'] === null ? null : startDayMove(book, before, dayOf(field['openedOn']))
     const kind = choiceOf(ACCOUNT_KINDS, field['kind'], 'kind') ?? before.kind

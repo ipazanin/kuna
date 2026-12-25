@@ -7,7 +7,7 @@ import { CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS } from '.
 import { displayNamesOf } from '../../../workbook/domain/displayName'
 import { recordsOfKindIn } from '../../../workbook/domain/readWorkbook'
 import type { RecordKind } from '../../../../../shared/storage/domain/recordKind'
-import { bookingOfAdvance } from '../../../workbook/domain/workbook'
+import { bookingOfAdvance, booksCurrencyOf } from '../../../workbook/domain/workbook'
 import type { Workbook } from '../../../workbook/domain/workbook'
 import { assetRegister } from '../domain/assets/assetRegister'
 import type { AssetMatch } from '../domain/assets/assetRegister'
@@ -42,7 +42,7 @@ import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import type { LedgerWindow } from '../../../../../shared/calendar/ledgerWindow'
 import { parseMonthKey, yearOfMonth } from '../../../../../shared/calendar/monthKey'
 import type { CurrencyCode } from '../../../../../shared/money/currencyCode'
-import { EURO, currencyCodeOf } from '../../../../../shared/money/currencyCode'
+import { EURO } from '../../../../../shared/money/currencyCode'
 import { ZERO, plainAmount } from '../../../../../shared/money/money'
 import type { Money } from '../../../../../shared/money/money'
 import { writtenPercent } from '../../../../../shared/money/percent'
@@ -338,7 +338,7 @@ interface YearBooks {
 
 function yearBooksOf(workbook: Workbook): YearBooks | null {
   const ledger = countedLedger(workbook, DEFAULT_FILTERS, vatOnPrivateShare)
-  return ledger === null ? null : { books: hrDooWorkbook(ledger.booked), window: ledger.window, asOf: ledger.window.newestDay, currency: currencyCodeOf(workbook.settings.currency) ?? EURO }
+  return ledger === null ? null : { books: hrDooWorkbook(ledger.booked), window: ledger.window, asOf: ledger.window.newestDay, currency: booksCurrencyOf(workbook) }
 }
 
 /** How the Year screen offers the year a month names, or the newest booking's year, or null for a year it does not offer. */
@@ -418,7 +418,7 @@ export function hrDooReader(reading: CompanyReading): PackReader {
   }
   const currency = () => {
     const workbook = reading.workbook()
-    return workbook === null ? EURO : (currencyCodeOf(workbook.settings.currency) ?? EURO)
+    return workbook === null ? EURO : booksCurrencyOf(workbook)
   }
   const report = (figures: (books: YearBooks, period: string | null) => readonly ReportFigure[]) => (period: string | null) => {
     const workbook = reading.workbook()

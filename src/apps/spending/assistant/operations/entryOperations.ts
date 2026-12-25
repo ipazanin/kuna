@@ -22,8 +22,9 @@ import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { NONE_REF } from '../../../../shared/app/assistantOperations'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
+import { EURO } from '../../../../shared/money/currencyCode'
 import { words } from '../words'
 import { absAccountMoney, accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -119,7 +120,7 @@ export function isEntryStep(operation: string): boolean {
 }
 
 /** Changes a plain entry or a transfer's leg as the entry's edit page does, refused where a leg or a bank's row keeps a field. */
-function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
+function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, figures: readonly PlacedFigure[], idOf: (value: unknown) => string): void {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
   const before = itemizedRow(book, refusedIfPaidForYou(found(book.transactions, idOf(field['entry']))))
   const kind = choiceOf(['out', 'in'], field['kind'], 'kind')
@@ -137,8 +138,9 @@ function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingReco
     fileRows(unit, records, [before.row], filedUnder)
     return
   }
-  const amount = field['amount'] === null ? before.row.amount : accountMoneyFromAmount(field['amount'])
   const account = accountOf(field['account'] ?? before.row.account)
+  refuseOtherCurrency(figures, account.currency, 'amount')
+  const amount = field['amount'] === null ? before.row.amount : accountMoneyFromAmount(field['amount'])
   const date = field['date'] === null ? before.row.date : dayOf(field['date'])
   const typed: Transaction = {
     ...before.row,
@@ -182,6 +184,7 @@ export function writeEntryStep(
   records: SpendingRecords,
   operation: string,
   field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
   idOf: (value: unknown) => string,
   loans: AppTargets<LinkTarget>,
 ): ItemizedRow | null {
@@ -191,6 +194,7 @@ export function writeEntryStep(
       const paidBy = field['paidBy'] as string | null
       if ((field['account'] === null) === (paidBy === null)) throw new StepRefused(words.refusals.entries.accountOrPaidBy)
       const account = paidBy === null ? found(book.accounts, idOf(field['account'])) : null
+      refuseOtherCurrency(figures, account?.currency ?? EURO, 'amount')
       const entry = newEntry({
         account: account?.id ?? null,
         date: account === null ? dayOf(field['date']) : openedBy(dayOf(field['date']), [account]),
@@ -206,7 +210,7 @@ export function writeEntryStep(
       return entry
     }
     case 'change-entry':
-      changeEntry(unit, book, records, field, idOf)
+      changeEntry(unit, book, records, field, figures, idOf)
       return null
     case 'delete-entry':
       removeEntry(unit, records, refusedIfPaidForYou(rowOf(field['entry'])))

@@ -3,9 +3,10 @@ import { setLimit } from '../../budgets/application/budgetWrites'
 import { dueProblem } from '../../workbook/domain/budget'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { CATEGORY_RECORDS } from '../../workbook/domain/spendingKinds'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import { parseMonthKey } from '../../../../shared/calendar/monthKey'
+import { EURO } from '../../../../shared/money/currencyCode'
 import { moneyFromAmount } from '../../../../shared/money/money'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { words } from '../words'
@@ -33,10 +34,18 @@ export function isLimitStep(operation: string): boolean {
 }
 
 /** Writes a limit step through the write Limits uses. */
-export function writeLimitStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
+export function writeLimitStep(
+  unit: UnitOfWork,
+  book: SpendingBook,
+  records: SpendingRecords,
+  field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
+  idOf: (value: unknown) => string,
+): void {
   const from = parseMonthKey(field['from'])
   const due = field['due'] === null ? null : parseMonthKey(field['due'])
   if (from === null || (field['due'] !== null && due === null)) throw new StepRefused(words.refusals.limits.month)
+  refuseOtherCurrency(figures, EURO, 'amount')
   const amount = moneyFromAmount(field['amount'])
   const problem = dueProblem({ from, amount, ...(due === null ? {} : { due }) })
   if (problem !== null) throw new StepRefused(words.refusals.limits.due[problem])

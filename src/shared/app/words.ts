@@ -30,6 +30,8 @@ export const en = {
     notAnAmount: (amount: number) => `${amount} is not an amount in euros of zero or more, with at most two decimals.`,
     kindNotOnCard: (noun: RecordNoun) => `The chat writes no ${noun.en.many} from this card.`,
     oneToACard: (operation: string) => `${operation} goes one to a card. Propose the first, and the next once it is answered.`,
+    otherCurrency: (ref: string, figureCurrency: string, bookedCurrency: string) =>
+      `${ref} is in ${figureCurrency} and this amount is booked in ${bookedCurrency}. Use a figure in ${bookedCurrency}, or ask the person for the amount in ${bookedCurrency}.`,
   },
   /** Why the chat's work_out did not work out a sum. None repeats what the model wrote. */
   sumRefusals: {
@@ -82,6 +84,8 @@ export const hr: Translation<typeof en> = {
     notAnAmount: (amount) => `${amount} nije iznos u eurima od nula ili više, s najviše dvije decimale.`,
     kindNotOnCard: (noun) => `Razgovor s ove kartice ne zapisuje ${noun.hr.other}.`,
     oneToACard: (operation) => `Kartica drži samo jednu operaciju ${operation}. Predložite prvu, a sljedeću kad se na nju odgovori.`,
+    otherCurrency: (ref, figureCurrency, bookedCurrency) =>
+      `${ref} je u valuti ${figureCurrency}, a ovaj se iznos knjiži u valuti ${bookedCurrency}. Upotrijebite iznos u valuti ${bookedCurrency} ili pitajte osobu za iznos u valuti ${bookedCurrency}.`,
   },
   sumRefusals: {
     noAmounts: 'Navedite barem jedan iznos.',

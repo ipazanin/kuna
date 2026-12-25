@@ -59,7 +59,7 @@ function renaming(
   }
 }
 
-const rename = (category: string, name: string): ProposalStep => ({ operation: 'rename', input: { category, name }, as: null })
+const rename = (category: string, name: string): ProposalStep => ({ operation: 'rename', input: { category, name }, as: null, figures: [] })
 const named = (store: WorkbookStore<SpendingBooks>, name: string) => store.state.workbook!.categories.find((category) => category.name === name)
 
 async function checked(store: WorkbookStore<SpendingBooks>, work: ProposalWork<SpendingBooks, string, readonly string[]>, steps: readonly ProposalStep[]): Promise<CheckedProposal> {

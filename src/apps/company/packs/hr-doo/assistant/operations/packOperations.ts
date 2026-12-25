@@ -769,7 +769,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
         writeEditorRow(unit, books, name as EditorName, verb, field, idOf)
         return
       }
-      if (plannedTripStep(unit, books, { operation, input, as: null }, idOf, anonymising, rates)) return
+      if (plannedTripStep(unit, books, { operation, input }, idOf, anonymising, rates)) return
       throw new StepRefused(words.refusals.noSuchOperation)
     }
   }

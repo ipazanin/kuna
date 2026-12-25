@@ -1,6 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { WorkedOperand } from '../ai/domain/chatRefs'
+import type { ChatFigure, WorkedOperand } from '../ai/domain/chatRefs'
 import type { StrictSchema } from '../ai/domain/strictSchema'
 import type { RecordNoun } from '../storage/domain/recordKind'
 
@@ -86,6 +86,14 @@ export interface ProposalStep {
   readonly input: Readonly<Record<string, unknown>>
   /** The `$` name a later step may use for what this one creates, or null. */
   readonly as: string | null
+  /** The figures Kuna handed out that the step's amount fields took, which the app checks against the currency each field is booked in. */
+  readonly figures: readonly PlacedFigure[]
+}
+
+/** A figure an amount field took in place of its ref, by the field's path, such as `parts[1].amount` for the second part's amount. */
+export interface PlacedFigure {
+  readonly path: string
+  readonly figure: ChatFigure
 }
 
 /** One field a change sets, in Kuna's words. */

@@ -33,6 +33,7 @@ import type { WorkbookRecords } from '../workbook/domain/readWorkbook'
 import { rowItemsOf } from '../workbook/domain/splits'
 import { waitingStatements } from '../workbook/domain/heldStatements'
 import type { SplitPart } from '../workbook/domain/splits'
+import { booksCurrencyOf } from '../workbook/domain/workbook'
 import type { Category, Transaction, Workbook } from '../workbook/domain/workbook'
 import { periodsText } from '../../../shared/app/accountSource'
 import type { BillingItem } from '../workbook/domain/billingPlan'
@@ -43,7 +44,7 @@ import { parseCivilDate } from '../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../shared/calendar/civilDate'
 import { addMonths, monthOf, parseMonthKey } from '../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../shared/calendar/monthKey'
-import { EURO, currencyCodeOf } from '../../../shared/money/currencyCode'
+import { EURO } from '../../../shared/money/currencyCode'
 import { ZERO, subtractMoney } from '../../../shared/money/money'
 import type { Money } from '../../../shared/money/money'
 import type { RateBook } from '../../../shared/money/rateBook'
@@ -512,11 +513,6 @@ function ruleOf(rule: Workbook['rules'][number]): RuleView {
   }
 }
 
-/** The books' currency, which every amount of the company is in. */
-function currencyOf(workbook: Workbook) {
-  return currencyCodeOf(workbook.settings.currency) ?? EURO
-}
-
 function monthOfPeriod(period: string | null, newest: CivilDate): MonthKey {
   const month = period === null ? monthOf(newest) : parseMonthKey(period)
   if (month === null) throw new RangeError('Not a month.')
@@ -552,7 +548,7 @@ interface ReportBooks {
 function linesOfMonth(workbook: Workbook, ledger: CountedLedger, lines: readonly ProfitAndLossLine[], period: string | null): ReportFigure[] {
   const month = monthOfPeriod(period, ledger.window.newestDay)
   const totals = bucketTotals(transactionsInPeriod(ledger.profitAndLossRows, monthPeriod(month), ledger.window))
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   return lines.map((line) => ({ label: lineLabel(workbook.settings, line), of: 'app', cents: totals[line], currency }))
 }
 
@@ -563,7 +559,7 @@ function monthReport({ workbook, ledger }: ReportBooks, period: string | null): 
 function profitReport({ workbook, ledger, pay }: ReportBooks, period: string | null): readonly ReportFigure[] {
   const payFree = payFreeLines(workbook)
   const names = displayNamesOf(workbook)
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   const month = monthOfPeriod(period, ledger.window.newestDay)
   const payTotals = categoryTotals(ledger.profitAndLossRows, monthPeriod(month), ledger.window).filter((total) => pay.has(total.category))
   return [
@@ -584,7 +580,7 @@ function categoriesReport({ workbook, ledger, pay }: ReportBooks, period: string
   const before = totalsOf(addMonths(month, -1))
   const amountIn = (totals: readonly CategoryTotal[], slug: string): Money => totals.find((total) => total.category === slug)?.amount.amount ?? ZERO
   const names = displayNamesOf(workbook)
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   const slugs = [...new Set([...now, ...before].map((total) => total.category))]
   return slugs.flatMap((slug) => {
     const thisMonth = amountIn(now, slug)
@@ -601,7 +597,7 @@ function categoriesReport({ workbook, ledger, pay }: ReportBooks, period: string
 /** What each label counts over the parts and the costs the owner paid that carry it up to the day, on the lines that hold no pay, as the cash screens count them. */
 function labelsReport({ workbook, ledger }: ReportBooks, period: string | null): readonly ReportFigure[] {
   const day = dayOfPeriod(period, ledger.window.newestDay)
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   const rows = ledger.workbook.transactions.filter((row) => row.date <= day)
   const advances = ledger.workbook.ownerAdvances.filter((advance) => advance.date <= day)
   return labelTotals(rows, advances, workbook.itemLabels, workbook.labels).flatMap(({ label, profitAndLoss, parts }): readonly ReportFigure[] => [
@@ -614,7 +610,7 @@ function balancesReport({ workbook, ledger }: ReportBooks, period: string | null
   const day = dayOfPeriod(period, ledger.window.newestDay)
   const balances = latestBalances({ transactions: ledger.workbook.transactions.filter((row) => row.date <= day), problems: ledger.workbook.problems })
   const names = displayNamesOf(workbook)
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   return [
     ...balances.accounts.map((account): ReportFigure => ({ label: names.account(account.account), of: 'app', cents: account.balance.amount, currency })),
     { label: 'all accounts', of: 'app', cents: balances.cashOnHand.amount, currency },
@@ -628,7 +624,7 @@ function receivablesReport({ workbook, ledger }: ReportBooks, period: string | n
   const matched = receivablesOf({ ...booked, transactions: booked.transactions.filter((row) => row.date <= day), invoices: issued }).clients.flatMap((client) => client.invoices)
   const owed = amountsOwed(matched, day)
   const ageing = ageingOf(matched, day)
-  const currency = currencyOf(workbook)
+  const currency = booksCurrencyOf(workbook)
   return [
     { label: 'still owed', of: 'app', cents: owed.outstanding, currency },
     { label: 'overdue', of: 'app', cents: owed.overdue, currency },
@@ -650,7 +646,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
   }
   const currency = () => {
     const workbook = reading.workbook()
-    return workbook === null ? EURO : currencyOf(workbook)
+    return workbook === null ? EURO : booksCurrencyOf(workbook)
   }
   const ownerPayCost = pack?.ownerPayCost ?? ((category: Category) => category.bucket === 'owner-pay')
   const suggestedClass = pack?.suggestedClass ?? (() => null)

@@ -4,11 +4,12 @@ import { shortcutDraftOf, shortcutPartProblem, shortcutsShown } from '../../shor
 import type { ShortcutDraft, ShortcutWithParts } from '../../shortcuts/domain/shortcuts'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
+import type { Account } from '../../workbook/domain/account'
 import { itemizedRow } from '../../workbook/domain/rowItems'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney, accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
@@ -110,10 +111,12 @@ export function writeShortcutStep(
   records: SpendingRecords,
   operation: string,
   field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
   idOf: (value: unknown) => string,
 ): { readonly shortcut: ShortcutWithParts } | { readonly entry: ItemizedRow } | null {
-  const partsOf = (kind: 'out' | 'in', given: readonly { readonly amount: number; readonly category: string; readonly note: string }[]): ShortcutDraft['parts'] =>
-    given.map((part) => {
+  const partsOf = (kind: 'out' | 'in', given: readonly { readonly amount: number; readonly category: string; readonly note: string }[], account: Account): ShortcutDraft['parts'] =>
+    given.map((part, at) => {
+      refuseOtherCurrency(figures, account.currency, `parts[${at}].amount`)
       const amount = absAccountMoney(accountMoneyFromAmount(part.amount))
       return { amount: kind === 'out' ? negateAccountMoney(amount) : amount, category: found(book.categories, idOf(part.category)).id, note: part.note, labels: [] }
     })
@@ -122,10 +125,13 @@ export function writeShortcutStep(
     case 'add-shortcut': {
       const fromEntry = field['entry'] === null ? null : itemizedRow(book, found(book.transactions, idOf(field['entry'])))
       const kind = kindOf(field['kind'])
-      const draft =
-        fromEntry === null
-          ? { name: field['name'], account: found(book.accounts, idOf(field['account'])).id, payee: field['payee'] ?? '', parts: kind === null ? [] : partsOf(kind, field['parts']) }
-          : shortcutDraftOf(fromEntry.row, fromEntry.items)
+      const typedDraft = (account: Account): ShortcutDraft => ({
+        name: field['name'],
+        account: account.id,
+        payee: field['payee'] ?? '',
+        parts: kind === null ? [] : partsOf(kind, field['parts'], account),
+      })
+      const draft = fromEntry === null ? typedDraft(found(book.accounts, idOf(field['account']))) : shortcutDraftOf(fromEntry.row, fromEntry.items)
       if (draft === null) throw new StepRefused(words.refusals.shortcuts.entryWaits)
       const made = newShortcut(records, checked(book, { ...draft, name: field['name'] }))
       addShortcut(unit, made)
@@ -135,11 +141,14 @@ export function writeShortcutStep(
       const held = heldShortcut(book, field['shortcut'], idOf)
       const kind = kindOf(field['kind']) ?? ((held.parts[0]?.amount ?? 0) < 0 ? 'out' : 'in')
       const given = field['parts'] as readonly { readonly amount: number; readonly category: string; readonly note: string }[]
+      const account = found(book.accounts, field['account'] === null ? held.shortcut.account : idOf(field['account']))
       const parts =
-        given.length === 0 ? held.parts.map((part) => ({ ...part, amount: kind === 'out' ? negateAccountMoney(absAccountMoney(part.amount)) : absAccountMoney(part.amount) })) : partsOf(kind, given)
+        given.length === 0
+          ? held.parts.map((part) => ({ ...part, amount: kind === 'out' ? negateAccountMoney(absAccountMoney(part.amount)) : absAccountMoney(part.amount) }))
+          : partsOf(kind, given, account)
       const draft = {
         name: field['name'] ?? held.shortcut.name,
-        account: field['account'] === null ? held.shortcut.account : found(book.accounts, idOf(field['account'])).id,
+        account: account.id,
         payee: field['payee'] ?? held.shortcut.payee,
         parts,
       }
@@ -155,12 +164,13 @@ export function writeShortcutStep(
     default: {
       const held = heldShortcut(book, field['shortcut'], idOf)
       if (!shortcutsShown(book, today()).some(({ shortcut }) => shortcut.id === held.shortcut.id)) throw new StepRefused(words.refusals.shortcuts.noButton)
+      const account = found(book.accounts, held.shortcut.account)
+      refuseOtherCurrency(figures, account.currency, 'amount')
       const [only] = held.parts
       if (field['amount'] !== null && (held.parts.length !== 1 || only === undefined)) throw new StepRefused(words.refusals.shortcuts.oneAmount)
       const amount = field['amount'] === null || only === undefined ? null : absAccountMoney(accountMoneyFromAmount(field['amount']))
       const parts = amount === null || only === undefined ? held.parts : [{ ...only, amount: only.amount < 0 ? negateAccountMoney(amount) : amount }]
       const day = field['date'] === null ? today() : dayOf(field['date'])
-      const account = found(book.accounts, held.shortcut.account)
       if (day < account.openedOn) throw new StepRefused(words.refusals.shortcuts.accountStarts(account.openedOn))
       return { entry: addEntryFromShortcut(unit, records, { ...held, parts }, day) }
     }

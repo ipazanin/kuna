@@ -60,7 +60,8 @@ import type { BankLoanBook, LoanBook, LoansRecords, ScenarioBook } from '../../w
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { amountText, choiceOrNull, moneyOf, refuseOnErrors } from '../../../../shared/app/operationTexts'
 import type { AppAcceptance, AppProposer, AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
-import { StepRefused, proposedWrites } from '../../../../shared/app/proposedWrites'
+import { StepRefused, proposedWrites, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
+import { EURO } from '../../../../shared/money/currencyCode'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import { plural } from '../../../../shared/text/translation'
@@ -558,7 +559,8 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
       book.readings.movements.facts.filter((movement) => movement.loan === loan.id),
     )
 
-  for (const { operation, input, as } of steps) {
+  for (const { operation, input, as, figures } of steps) {
+    refuseOtherCurrency(figures, EURO)
     // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
     const field = input as Readonly<Record<string, never>>
     switch (operation) {

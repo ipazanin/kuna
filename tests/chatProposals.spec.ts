@@ -15,6 +15,8 @@ import type { ChatReads } from '../src/shared/ai/application/chatReads'
 import { chatRefs } from '../src/shared/ai/domain/chatRefs'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
+import { EURO } from '../src/shared/money/currencyCode'
+import { moneyFromCents } from '../src/shared/money/money'
 import type { WorkbookStore } from '../src/shared/storage/application/createWorkbookStore'
 import { deskPorts } from './fixtures/spendingDesk'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
@@ -521,6 +523,37 @@ describe('a proposal of another app', () => {
       expect(refused.answer.isError).toBe(true)
       expect(refused.answer.text).toContain('filing.place.event is not a ref')
     })
+  })
+
+  it("hands the step each figure an amount took by the field's path, with the list's index, and its number in the input", async () => {
+    const amount: StrictSchema = { type: ['number', 'null'] }
+    const object = (properties: Readonly<Record<string, StrictSchema>>): StrictSchema => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
+    const SPLIT: AssistantOperation = {
+      name: 'split',
+      about: 'Splits an amount into parts.',
+      input: object({ amount, parts: { type: 'array', items: object({ amount }) } }),
+      refs: {},
+      amounts: ['amount', 'parts.amount'],
+      creates: null,
+      alone: false,
+      example: { amount: null, parts: [] },
+    }
+    const figure = reads.refs.figureRef('spec/part', { of: 'app', cents: moneyFromCents(4050), currency: EURO })
+    const seen: ProposalStep[][] = []
+
+    const answer = await proposeChanges(
+      { app: 'kuna', title: 'Split', steps: [{ op: 'split', input: JSON.stringify({ amount: 90, parts: [{ amount: 49.5 }, { amount: `[${figure}]` }] }), as: null }], next: false },
+      new Map([['kuna', { ...stubProposer(false, seen), operations: [SPLIT] }]]),
+      reads,
+      [],
+      [],
+      () => undefined,
+    )
+
+    expect(answer.isError, answer.text).toBe(false)
+    const [step] = seen[0]!
+    expect(step!.input).toEqual({ amount: 90, parts: [{ amount: 49.5 }, { amount: 40.5 }] })
+    expect(step!.figures).toEqual([{ path: 'parts[1].amount', figure: reads.refs.figureOf(figure) }])
   })
 
   it('asks for no yes to read when the proposer reads no books, and still needs it when it does', async () => {

@@ -13,8 +13,8 @@ import { itemizedRow, largestItem } from '../../workbook/domain/rowItems'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { ACCOUNT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { Transaction } from '../../workbook/domain/transaction'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney, accountMoneyFromAmount } from '../../../../shared/money/accountMoney'
@@ -90,11 +90,25 @@ function typedTransfer(
 }
 
 /** Writes a transfer step through the write the entry's edit page uses, so both legs change in step. */
-export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
+export function writeTransferStep(
+  unit: UnitOfWork,
+  book: SpendingBook,
+  records: SpendingRecords,
+  operation: string,
+  field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
+  idOf: (value: unknown) => string,
+): void {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
+  /** What left `from` is in its currency, and what reached `to` in that account's. */
+  const refuseOtherCurrencies = (from: Account, to: Account): void => {
+    refuseOtherCurrency(figures, from.currency, 'amount')
+    refuseOtherCurrency(figures, to.currency, 'toAmount')
+  }
   if (operation === 'add-transfer') {
     const from = accountOf(field['from'])
     const to = accountOf(field['to'])
+    refuseOtherCurrencies(from, to)
     const arrived = field['toAmount'] === null ? null : positiveOf(field['toAmount'])
     const typed = typedTransfer(book, { from, to, rowOnFrom: null, rowOnTo: null }, dayOf(field['date']), positiveOf(field['amount']), arrived, field['note'] as string)
     writeTransfer(unit, records, null, null, typed)
@@ -111,6 +125,7 @@ export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records:
   if (fromId === null || toId === null) throw new StepRefused(words.refusals.transfers.needsOtherAccount)
   const from = accountOf(fromId)
   const to = accountOf(toId)
+  refuseOtherCurrencies(from, to)
   const sameCurrency = from.currency === to.currency
   const keptAmount = legs !== null ? absAccountMoney(legs[0].row.amount) : isOut || sameCurrency ? absAccountMoney(before.amount) : null
   const keptArrived = legs !== null ? absAccountMoney(legs[1].row.amount) : !isOut || sameCurrency ? absAccountMoney(before.amount) : null

@@ -306,10 +306,10 @@ describe("Kuna's own operations", () => {
         () => undefined,
       )
 
-    expect(await croatianProposer(device).check('A title', [{ operation: 'add-app', input: { app: 'billing' }, as: null }], [])).toEqual({
+    expect(await croatianProposer(device).check('A title', [{ operation: 'add-app', input: { app: 'billing' }, as: null, figures: [] }], [])).toEqual({
       refused: ['To je jedno od: company, loans, spending.'],
     })
-    expect(await croatianProposer(device).check('A title', [{ operation: 'set-volume', input: {}, as: null }], [])).toEqual({ refused: ['Takva operacija ne postoji.'] })
+    expect(await croatianProposer(device).check('A title', [{ operation: 'set-volume', input: {}, as: null, figures: [] }], [])).toEqual({ refused: ['Takva operacija ne postoji.'] })
     const twice = await croatian([
       { op: 'set-language', input: { language: 'hr' } },
       { op: 'set-language', input: { language: 'en' } },

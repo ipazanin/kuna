@@ -3,6 +3,7 @@ import { removeSplitOf, writeEntry, writeEntrySplit } from '../../entries/applic
 import { entrySplit, newPartChoices } from '../../entries/domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../../entries/domain/entrySplit'
 import { words as entryWords } from '../../entries/application/words'
+import { entryCurrency } from '../../rates/domain/euroRows'
 import { refiledReceiptLines } from '../../receipts/domain/receiptLines'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
@@ -13,8 +14,8 @@ import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, TRANSACTI
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
-import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
-import { StepRefused } from '../../../../shared/app/proposedWrites'
+import type { AssistantOperation, PlacedFigure } from '../../../../shared/app/assistantOperations'
+import { StepRefused, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import { accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
@@ -161,8 +162,9 @@ export function givenPartPayee(records: SpendingRecords, payee: string | null): 
 }
 
 /** Splits an entry by hand as the entry's Split does. */
-function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
+function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, figures: readonly PlacedFigure[], idOf: (value: unknown) => string): void {
   const row = found(book.transactions, idOf(field['entry']))
+  const currency = entryCurrency(row, new Map(book.accounts.map((account) => [account.id, account])))
   const given = field['parts'] as readonly {
     readonly part: string | null
     readonly amount: number | null
@@ -178,7 +180,8 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
     if (part === undefined) throw new StepRefused(words.refusals.splits.keepsOwnPart)
     return part.id
   }
-  const drafts = given.map((part): ItemDraft => {
+  const drafts = given.map((part, at): ItemDraft => {
+    refuseOtherCurrency(figures, currency, `parts[${at}].amount`)
     const id = keptPart(part.part)
     const payee = givenPartPayee(records, part.payee)
     const choices = choicesOf(
@@ -223,8 +226,16 @@ function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRe
 }
 
 /** Writes a split step through the writes the entry's edit page uses. */
-export function writeSplitStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
-  if (operation === 'split-entry') return splitEntry(unit, book, records, field, idOf)
+export function writeSplitStep(
+  unit: UnitOfWork,
+  book: SpendingBook,
+  records: SpendingRecords,
+  operation: string,
+  field: Readonly<Record<string, never>>,
+  figures: readonly PlacedFigure[],
+  idOf: (value: unknown) => string,
+): void {
+  if (operation === 'split-entry') return splitEntry(unit, book, records, field, figures, idOf)
   if (operation === 'refile-receipt') return refileReceipt(unit, book, records, field, idOf)
   const row = found(book.transactions, idOf(field['entry']))
   const hasReceipt = book.receipts.some((receipt) => receipt.transaction === row.id)

@@ -45,6 +45,7 @@ import { ITEM_WRITES, writeRows } from '../src/apps/spending/entries/application
 import { newEntry, writeEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { exampleAmountPaths, otherCurrencyFigure, otherCurrencyRefusal, withRefAt } from './fixtures/otherCurrencyFigures'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -124,6 +125,16 @@ describe('every Spending operation', () => {
       expect((await desk.accept()).kind).toBe('done')
     },
   )
+
+  it.each(exampleAmountPaths(SPENDING_OPERATIONS))('refuses a figure in another currency than its amount is booked in: %s %s', async (_name, path, operation) => {
+    const desk = await spendingDesk(used)
+    const ref = otherCurrencyFigure(desk.reads.refs)
+
+    const answer = await desk.propose([{ op: operation.name, input: withRefAt(exampleInput(operation, desk, EXAMPLE_RECORDS), path, ref) }])
+
+    expect(answer).toMatchObject({ text: otherCurrencyRefusal(ref), isError: true })
+    expect(desk.cards).toEqual([])
+  })
 })
 
 describe('transfers', () => {

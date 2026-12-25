@@ -54,6 +54,7 @@ import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { exampleAmountPaths, otherCurrencyFigure, otherCurrencyRefusal, withRefAt } from './fixtures/otherCurrencyFigures'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { words as packWords } from '../src/apps/company/packs/hr-doo/assistant/words'
 
@@ -259,6 +260,16 @@ describe('every operation of the d.o.o. pack', () => {
       expect(JSON.stringify(desk.store.state.records)).toBe(before)
     },
   )
+
+  it.each(exampleAmountPaths(PACK_OPERATIONS))('refuses a figure in another currency than the books: %s %s', async (_name, path, operation) => {
+    const desk = await packDesk()
+    const ref = otherCurrencyFigure(desk.reads.refs)
+
+    const answer = await desk.propose([{ op: operation.name, input: withRefAt(exampleInput(operation, desk, exampleRecords(desk)), path, ref) }])
+
+    expect(answer).toMatchObject({ text: otherCurrencyRefusal(ref), isError: true })
+    expect(desk.cards).toEqual([])
+  })
 })
 
 describe('a label on a cost the owner paid', () => {

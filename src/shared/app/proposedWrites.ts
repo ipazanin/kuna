@@ -1,6 +1,7 @@
 import { fileNotOpen } from './assistantOperations'
-import type { AcceptResult, CheckedProposal, ProposalGroup, ProposalStep, UndoResult } from './assistantOperations'
+import type { AcceptResult, CheckedProposal, PlacedFigure, ProposalGroup, ProposalStep, UndoResult } from './assistantOperations'
 import { words } from './words'
+import type { CurrencyCode } from '../money/currencyCode'
 import { withGoogleAccess } from '../google/withGoogleAccess'
 import { canUndo } from '../storage/application/createWorkbookStore'
 import type { BooksRead, WorkbookStore, WriteCheck } from '../storage/application/createWorkbookStore'
@@ -23,6 +24,15 @@ export function refuseBesideImport(steps: readonly ProposalStep[], importing: Re
   if (!steps.some((step) => importing.has(step.operation))) return
   const others = [...new Set(steps.filter((step) => !importing.has(step.operation) && !allowed.has(step.operation)).map((step) => step.operation))]
   if (others.length > 0) throw new StepRefused(words.importCardAlone(others.join(', ')))
+}
+
+/**
+ * Refuses a figure in another currency than the one its amount is booked in: the figure at `path`, or any of the step's figures
+ * when `path` is left out, for an app whose amounts are all in one currency.
+ */
+export function refuseOtherCurrency(figures: readonly PlacedFigure[], currency: CurrencyCode, path?: string): void {
+  const other = figures.find((placed) => (path === undefined || placed.path === path) && placed.figure.currency !== currency)
+  if (other !== undefined) throw new StepRefused(words.stepRefusals.otherCurrency(other.figure.ref, other.figure.currency, currency))
 }
 
 /** The most changes a card may hold. Larger ones go as several cards, so a person can still read them. */

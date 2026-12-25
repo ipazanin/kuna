@@ -23,9 +23,10 @@ import type { PackOperations } from '../companyAssistant'
 import { installedPack } from '../../packs/packContribution'
 import { readWorkbook } from '../../workbook/domain/readWorkbook'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
+import { booksCurrencyOf } from '../../workbook/domain/workbook'
 import type { Workbook } from '../../workbook/domain/workbook'
 import type { AppAcceptance, AppProposer, AssistantOperation, CardNote, ProposalStep } from '../../../../shared/app/assistantOperations'
-import { StepRefused, proposedWrites, refuseBesideImport } from '../../../../shared/app/proposedWrites'
+import { StepRefused, proposedWrites, refuseBesideImport, refuseOtherCurrency } from '../../../../shared/app/proposedWrites'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -93,9 +94,11 @@ function planned(unit: UnitOfWork, books: OpenBooks<CompanyBooks>, sets: readonl
     holdBack: (text) => heldBack.push(text),
     movesRule: (id) => movedRules.add(id.toLowerCase()),
   })
+  const currency = booksCurrencyOf(books.workbook)
   steps.forEach((step, at) => {
     const set = sets.find((candidate) => candidate.operations.some((operation) => operation.name === step.operation))
     if (set === undefined) throw new StepRefused(words.refusals.noSuchOperation)
+    refuseOtherCurrency(step.figures, currency)
     set.planStep(cardOn(at === 0 ? books.workbook : readWorkbook(books.workbook, records.records(), pack)), step)
   })
   const card = cardOn(readWorkbook(books.workbook, records.records(), pack))

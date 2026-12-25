@@ -45,6 +45,7 @@ import { forgetCaches } from './fixtures/writeBack'
 import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { exampleAmountPaths, otherCurrencyFigure, otherCurrencyRefusal, withRefAt } from './fixtures/otherCurrencyFigures'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
@@ -183,6 +184,16 @@ describe('every Company operation', () => {
       if (accepted.kind === 'done') expect(await accepted.undo!()).toEqual({ kind: 'undone' })
     },
   )
+
+  it.each(exampleAmountPaths(OPERATIONS))('refuses a figure in another currency than the books: %s %s', async (_name, path, operation) => {
+    const desk = await companyDesk(used, { heldStatements: () => HELD })
+    const ref = otherCurrencyFigure(desk.reads.refs)
+
+    const answer = await desk.propose([{ op: operation.name, input: withRefAt(exampleInput(operation, desk, exampleRecords(desk)), path, ref) }])
+
+    expect(answer).toMatchObject({ text: otherCurrencyRefusal(ref), isError: true })
+    expect(desk.cards).toEqual([])
+  })
 })
 
 describe('filing rows', () => {

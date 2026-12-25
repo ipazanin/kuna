@@ -12,6 +12,7 @@ import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { exampleAmountPaths, otherCurrencyFigure, otherCurrencyRefusal, withRefAt } from './fixtures/otherCurrencyFigures'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -72,6 +73,16 @@ describe('every Assets operation', () => {
       expect(recordsOf(desk)).toBe(before)
     },
   )
+
+  it.each(exampleAmountPaths(ASSETS_OPERATIONS))('refuses a figure in another currency than euros: %s %s', async (_name, path, candidate) => {
+    const desk = await assetsDesk(used)
+    const ref = otherCurrencyFigure(desk.reads.refs)
+
+    const answer = await desk.propose([{ op: candidate.name, input: withRefAt(exampleInput(candidate, desk, EXAMPLE_RECORDS), path, ref) }])
+
+    expect(answer).toMatchObject({ text: otherCurrencyRefusal(ref), isError: true })
+    expect(desk.cards).toEqual([])
+  })
 })
 
 describe('an asset the screens would refuse', () => {
