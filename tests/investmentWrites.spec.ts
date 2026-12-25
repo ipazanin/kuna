@@ -15,7 +15,7 @@ import { tradePreview } from '../src/apps/investments/transactions/domain/tradeP
 import { DIVIDEND_CO, EXAMPLE_RATES, TECH, WORLD, exampleYear } from './fixtures/taxExample'
 import { brokerWorthCheck, ecbRateText, happeningsOfKind, keyOf, rateCurrency, textsOf, transactionDraft } from '../src/apps/investments/transactions/domain/transactionDraft'
 import type { TransactionTexts } from '../src/apps/investments/transactions/domain/transactionDraft'
-import { transactionErrors } from '../src/apps/investments/transactions/presentation/words'
+import { transactionErrors } from '../src/apps/investments/transactions/application/words'
 import type { FundMixLine } from '../src/apps/investments/workbook/domain/fundMix'
 import type { InvestmentsBooks } from '../src/apps/investments/workbook/domain/investmentsBooks'
 import { FUND_MIX_RECORDS, INSTRUMENT_RECORDS, PRICE_RECORDS, SETTING_RECORDS, TRADE_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'

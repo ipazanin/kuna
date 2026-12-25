@@ -1,3 +1,4 @@
+import { en as taxEn, hr as taxHr } from '../application/words'
 import type { RuleMark, TaxRule } from '../domain/taxRules'
 import { en as workbookEn, hr as workbookHr } from '../../workbook/domain/words'
 import { language } from '../../../../shared/text/language'
@@ -92,7 +93,7 @@ export const en = {
   surtaxCity: {
     title: workbookEn.settingLabels.surtaxCity2023,
     subtitle: 'Surtax on the tax of 2023 goes to the city or municipality you lived in',
-    field: 'City or municipality',
+    field: taxEn.surtaxCity.field,
     notChosen: 'Not chosen',
     find: 'Find a city or municipality',
     unlisted: 'Another, with no surtax',
@@ -358,7 +359,7 @@ export const hr: Translation<typeof en> = {
   surtaxCity: {
     title: workbookHr.settingLabels.surtaxCity2023,
     subtitle: 'Prirez na porez za 2023. pripada gradu ili općini u kojoj ste živjeli',
-    field: 'Grad ili općina',
+    field: taxHr.surtaxCity.field,
     notChosen: 'Nije odabran',
     find: 'Pretraži gradove i općine',
     unlisted: 'Neki drugi, bez prireza',

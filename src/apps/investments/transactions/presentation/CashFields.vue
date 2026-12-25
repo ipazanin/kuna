@@ -6,7 +6,7 @@ import CurrencyField from '../../holdings/presentation/CurrencyField.vue'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import AccountField from './AccountField.vue'
 import type { TransactionTexts } from '../domain/transactionDraft'
-import type { TransactionErrors } from './words'
+import type { TransactionErrors } from '../application/words'
 import { words } from './words'
 import DayField from '../../../../shared/ui/DayField.vue'
 

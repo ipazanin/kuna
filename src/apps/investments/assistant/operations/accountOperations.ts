@@ -2,7 +2,7 @@ import { datedPeriodsRefusal, periodsOfText } from '../../../../shared/app/accou
 import { writeInvestmentAccount } from '../../holdings/application/accountSourceWrites'
 import { INVESTMENT_ACCOUNT_WRITES } from '../../holdings/application/holdingWrites'
 import { accountSources } from '../../imports/domain/accountIntake'
-import { words as settingsWords } from '../../settings/presentation/words'
+import { words as settingsWords } from '../../settings/application/words'
 import { BY_HAND_SOURCES, INVESTMENT_SOURCES } from '../../workbook/domain/investmentAccount'
 import type { InvestmentAccount, InvestmentPeriod } from '../../workbook/domain/investmentAccount'
 import { INVESTMENT_ACCOUNT_RECORDS } from '../../workbook/domain/investmentKinds'

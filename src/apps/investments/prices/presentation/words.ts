@@ -1,3 +1,4 @@
+import { en as pricesEn, hr as pricesHr } from '../application/words'
 import type { FailureReason, PricesFileRefusal } from '../domain/pricesFile'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
@@ -90,7 +91,7 @@ export const en = {
     nothingQuoted: 'No holding has a price during the day on a free key.',
     beforeClose: (hour: number) => `Today's closes come after ${hour}:00. Fetch again then.`,
     allIn: "Today's closes are in. The rest come with tomorrow's fetch.",
-    failed: (count: number): EnglishForms => ({ one: '1 holding got no price for today.', other: `${count} holdings got no price for today.` }),
+    failed: pricesEn.today.failed,
   },
   fetchingCount: (asked: number, of: number) => `Fetching prices: ${asked} of ${of}`,
   minutesLeft: (minutes: number): EnglishForms => ({ one: 'about a minute left', other: `about ${minutes} minutes left` }),
@@ -103,7 +104,7 @@ export const en = {
   factsLeft: (left: number): EnglishForms => ({ one: "1 is left for tomorrow by a vendor's daily limit.", other: `${left} are left for tomorrow by a vendor's daily limit.` }),
   fetchNow: 'Fetch now',
   failures: {
-    title: (count: number): EnglishForms => ({ one: 'The last fetch got nothing for 1 series', other: `The last fetch got nothing for ${count} series` }),
+    title: pricesEn.failures.title,
     rates: (currency: string) => `${currency} rates`,
     series: (count: number): EnglishForms => ({ one: '1 series', other: `${count} series` }),
     noKeyFor: (vendor: string) => `No key for ${vendor}.`,
@@ -138,9 +139,7 @@ export const en = {
     current: 'The prices are already fetched',
     currentNote: 'Another browser wrote them today.',
     busyNote: 'This tab shows them once that fetch has written them and the next sync reads them.',
-    failed: 'Prices not fetched',
-    running: 'A fetch is under way',
-    runningNote: 'Its count shows on this card.',
+    ...pricesEn.run,
   },
   step: {
     label: 'Prices',
@@ -224,11 +223,7 @@ export const hr: Translation<typeof en> = {
     nothingQuoted: 'Nijedna pozicija nema cijenu tijekom dana uz besplatni ključ.',
     beforeClose: (hour) => `Današnja zatvaranja stižu nakon ${hour}:00. Tada dohvatite ponovno.`,
     allIn: 'Današnja zatvaranja su tu. Ostalo stiže sa sutrašnjim dohvatom.',
-    failed: (count) => ({
-      one: `${count} pozicija nije dobila današnju cijenu.`,
-      few: `${count} pozicije nisu dobile današnju cijenu.`,
-      other: `${count} pozicija nije dobilo današnju cijenu.`,
-    }),
+    failed: pricesHr.today.failed,
   },
   fetchingCount: (asked, of) => `Dohvaćanje cijena: ${asked} od ${of}`,
   minutesLeft: (minutes) => ({ one: minutes === 1 ? 'još otprilike minutu' : `još otprilike ${minutes} minutu`, few: `još otprilike ${minutes} minute`, other: `još otprilike ${minutes} minuta` }),
@@ -249,11 +244,7 @@ export const hr: Translation<typeof en> = {
   }),
   fetchNow: 'Dohvati sada',
   failures: {
-    title: (count) => ({
-      one: `Zadnje dohvaćanje nije dobilo ništa za ${count} niz`,
-      few: `Zadnje dohvaćanje nije dobilo ništa za ${count} niza`,
-      other: `Zadnje dohvaćanje nije dobilo ništa za ${count} nizova`,
-    }),
+    title: pricesHr.failures.title,
     rates: (currency) => `Tečajevi ${currency}`,
     series: (count) => ({ one: `${count} niz`, few: `${count} niza`, other: `${count} nizova` }),
     noKeyFor: (vendor) => `Nema ključa za ${vendor}.`,
@@ -306,9 +297,7 @@ export const hr: Translation<typeof en> = {
     current: 'Cijene su već dohvaćene',
     currentNote: 'Drugi preglednik ih je danas zapisao.',
     busyNote: 'Ova kartica ih prikazuje kad ih to dohvaćanje zapiše i sljedeća sinkronizacija pročita.',
-    failed: 'Cijene nisu dohvaćene',
-    running: 'Dohvaćanje je u tijeku',
-    runningNote: 'Broj se vidi na ovoj kartici.',
+    ...pricesHr.run,
   },
   step: {
     label: 'Cijene',

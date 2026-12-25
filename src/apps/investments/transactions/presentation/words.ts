@@ -1,8 +1,6 @@
+import { en as transactionsEn, hr as transactionsHr } from '../application/words'
 import type { TransactionKind } from '../domain/listedTransactions'
-import type { Happening, TransactionFault, TransactionFaults, TransactionTexts } from '../domain/transactionDraft'
-import { civilDate } from '../../../../shared/calendar/civilDate'
-import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import type { Happening } from '../domain/transactionDraft'
 import { language } from '../../../../shared/text/language'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -46,14 +44,14 @@ export const en = {
     split: 'Split',
     spinOff: 'Spin-off',
     price: 'Price',
-    exchanged: (sold: string, bought: string) => `${sold} into ${bought}`,
+    exchanged: transactionsEn.lines.exchanged,
     moved: (from: string, to: string) => `${from} to ${to}`,
-    ratio: (newUnits: number, oldUnits: number) => `${newUnits} for ${oldUnits}`,
+    ratio: transactionsEn.lines.ratio,
     unitsAtPrice: (units: string, price: string) => `${units} at ${price}`,
     fee: (amount: string) => `fee ${amount}`,
     withheld: (amount: string) => `${amount} withheld`,
     atRate: (amount: string, rate: string) => `${amount} at ${rate}`,
-    spunOff: (received: string, parent: string) => `${received} from ${parent}`,
+    spunOff: transactionsEn.lines.spunOff,
   },
   form: {
     addTitle: 'Add a transaction',
@@ -63,7 +61,7 @@ export const en = {
     bookNote: "Kuna filled the form from the report's row below and has not checked it. Compare the two before you save. Saving answers the row's question, and Undo brings it back.",
     alreadyHeldTitle: 'Add what you hold',
     alreadyHeld: 'Kuna also adds a deposit for what this buy cost, so your cash stays as it was and the value is what you hold. One Undo takes back both.',
-    alreadyHeldNote: 'Added with a holding, to pay for it',
+    alreadyHeldNote: transactionsEn.form.alreadyHeldNote,
     happened: 'What happened',
     summary: 'What it does',
     happenings: {
@@ -147,29 +145,6 @@ export const en = {
     price: 'Price',
     note: 'Note',
     noteHelp: 'Optional, such as the statement it comes from',
-  },
-  errors: {
-    holding: 'Pick a holding',
-    account: 'Pick an account',
-    otherAccount: 'Another account than the one it leaves',
-    date: (example: CivilDate) => `A date, such as ${dayLabel(example)}`,
-    units: 'A number above zero, such as 0.25',
-    price: 'A price of zero or more, such as 158.96',
-    handPrice: 'A price above zero, such as 10.42',
-    amount: 'An amount above zero',
-    fees: 'An amount, or blank',
-    brokerWorth: 'An amount above zero, or blank',
-    withheld: 'Zero or more, and no more than the gross amount',
-    reversalNote: 'A note saying which payment it reverses',
-    rate: 'A rate above zero, such as 1.0850',
-    currency: 'Pick a currency',
-    otherCurrency: 'Another currency than the one sold',
-    wholeNumber: 'A whole number above zero',
-    sameUnits: 'New and old differ in a split',
-    share: 'A share from 0 to 100',
-    otherHolding: 'Another holding than the one it came from',
-    receivedCurrency: (currency: string) => `A holding quoted in ${currency}, as the one it came from`,
-    mailOwns: (account: string) => `IBKR report by mail brings the rows of "${account}". Pick an account you keep by hand.`,
   },
   summary: {
     youPay: 'You pay',
@@ -265,14 +240,14 @@ export const hr: Translation<typeof en> = {
     split: 'Podjela',
     spinOff: 'Izdvajanje',
     price: 'Cijena',
-    exchanged: (sold, bought) => `${sold} u ${bought}`,
+    exchanged: transactionsHr.lines.exchanged,
     moved: (from, to) => `${from} na ${to}`,
-    ratio: (newUnits, oldUnits) => `${newUnits} za ${oldUnits}`,
+    ratio: transactionsHr.lines.ratio,
     unitsAtPrice: (units, price) => `${units} po ${price}`,
     fee: (amount) => `naknada ${amount}`,
     withheld: (amount) => `zadržano ${amount}`,
     atRate: (amount, rate) => `${amount} po tečaju ${rate}`,
-    spunOff: (received, parent) => `${received} iz ${parent}`,
+    spunOff: transactionsHr.lines.spunOff,
   },
   form: {
     addTitle: 'Dodaj transakciju',
@@ -282,7 +257,7 @@ export const hr: Translation<typeof en> = {
     bookNote: 'Kuna je ispunila obrazac iz retka izvješća ispod i nije ga provjerila. Usporedite ih prije spremanja. Spremanje odgovara na pitanje tog retka, a poništavanje ga vraća.',
     alreadyHeldTitle: 'Dodaj što držim',
     alreadyHeld: 'Kuna dodaje i uplatu za ono što je ova kupnja koštala, pa novac ostaje kakav je bio, a vrijednost je ono što držite. Jedno poništavanje vraća oboje.',
-    alreadyHeldNote: 'Dodano uz poziciju, kao njezino plaćanje',
+    alreadyHeldNote: transactionsHr.form.alreadyHeldNote,
     happened: 'Što se dogodilo',
     summary: 'Što mijenja',
     happenings: {
@@ -369,29 +344,6 @@ export const hr: Translation<typeof en> = {
     note: 'Napomena',
     noteHelp: 'Nije obavezno, na primjer izvod iz kojeg dolazi',
   },
-  errors: {
-    holding: 'Odaberi poziciju',
-    account: 'Odaberi račun',
-    otherAccount: 'Drugi račun od onoga s kojeg odlazi',
-    date: (example) => `Datum, na primjer ${dayLabel(example)}`,
-    units: 'Broj veći od nule, na primjer 0,25',
-    price: 'Cijena od nule naviše, na primjer 158,96',
-    handPrice: 'Cijena veća od nule, na primjer 10,42',
-    amount: 'Iznos veći od nule',
-    fees: 'Iznos ili prazno',
-    brokerWorth: 'Iznos veći od nule ili prazno',
-    withheld: 'Nula ili više i ne više od bruto iznosa',
-    reversalNote: 'Napomena koja kaže koju isplatu poništava',
-    rate: 'Tečaj veći od nule, na primjer 1,0850',
-    currency: 'Odaberi valutu',
-    otherCurrency: 'Druga valuta od prodane',
-    wholeNumber: 'Cijeli broj veći od nule',
-    sameUnits: 'Kod podjele se novi i stari broj razlikuju',
-    share: 'Udio od 0 do 100',
-    otherHolding: 'Druga pozicija od one iz koje dolazi',
-    receivedCurrency: (currency) => `Pozicija koja kotira u ${currency}, kao i ona iz koje dolazi`,
-    mailOwns: (account) => `${withFullStop(`Izvješće IBKR-a poštom donosi retke računa „${account}”`)} Odaberite račun koji vodite ručno.`,
-  },
   summary: {
     youPay: 'Plaćate',
     youReceive: 'Dobivate',
@@ -452,26 +404,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** The sentence under each field of the transaction's form. */
-export type TransactionErrors = Partial<Record<keyof TransactionTexts, string>>
-
-const EXAMPLE_DAY = civilDate(2026, 10, 12)
-
-function faultText(fault: TransactionFault): string {
-  switch (fault.kind) {
-    case 'date':
-      return words.errors.date(EXAMPLE_DAY)
-    case 'receivedCurrency':
-      return words.errors.receivedCurrency(fault.currency)
-    case 'mailOwns':
-      return words.errors.mailOwns(fault.account)
-    default:
-      return words.errors[fault.kind]
-  }
-}
-
-/** What the form says under each field a draft found wrong. */
-export function transactionErrors(faults: TransactionFaults): TransactionErrors {
-  return Object.fromEntries(Object.entries(faults).map(([field, fault]) => [field, faultText(fault)]))
-}

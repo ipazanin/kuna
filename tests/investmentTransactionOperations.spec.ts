@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
 import { TRADE_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'
 import { words as settingsWords } from '../src/apps/investments/settings/presentation/words'
-import { words as transactionWords } from '../src/apps/investments/transactions/presentation/words'
+import { words as transactionWords } from '../src/apps/investments/transactions/application/words'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { dayLabel } from '../src/shared/calendar/dayLabel'
 import { decimalText } from '../src/shared/money/decimal'
@@ -189,7 +189,7 @@ describe('in Croatian', () => {
   it("reads a step's decimals and grouped amounts through the dialog's Croatian fields, for a trade and an income", async () => {
     await pinLanguage('hr')
     const croatian = await import('./fixtures/investmentsDesk')
-    const { words: croatianWords } = await import('../src/apps/investments/transactions/presentation/words')
+    const { words: croatianWords } = await import('../src/apps/investments/transactions/application/words')
     unpinLanguage()
     const desk = await croatian.investmentsDesk(used)
     expect(croatianWords.errors.units).not.toBe(transactionWords.errors.units)

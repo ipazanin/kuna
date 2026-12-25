@@ -1,7 +1,6 @@
+import { en as mailEn, hr as mailHr } from '../application/words'
 import { IBKR_FLEX_RECIPE } from '../domain/ibkrFlexRecipe'
-import type { MailReaderFault, MailReaderField } from '../domain/mailReaderTexts'
 import type { RecipeMisfit } from '../../../../shared/recipes/domain/recipe'
-import { words as mailWords } from '../../../../shared/mail/domain/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -64,17 +63,17 @@ export const en = {
     refused: (reason: string) => `Nothing was imported. ${reason}`,
   },
   card: {
-    title: 'IBKR report by mail',
+    title: mailEn.card.title,
     subtitle: 'IBKR can mail its Activity Flex report each day. Kuna reads it here and imports it by itself when there is nothing to ask. Anything else waits until you accept it.',
-    on: 'Read the report from mail',
+    on: mailEn.card.on,
     onHelp: 'Each sync searches your mail. Kuna only reads it, and never marks, moves or files a mail.',
     off: 'Off',
     readFrom: (senders: readonly string[]) => `Reads mail from ${senders.join(', ')}`,
-    senders: 'Sender',
-    sendersHelp: 'The address IBKR mails from. Separate more than one with a comma.',
-    subject: 'Subject contains',
+    senders: mailEn.card.senders,
+    sendersHelp: mailEn.card.sendersHelp,
+    subject: mailEn.card.subject,
     subjectHelp: 'Blank takes any subject.',
-    contents: 'Words in the mail',
+    contents: mailEn.card.contents,
     contentsHelp: 'Gmail looks for these words. Blank takes any mail.',
     startDays: 'Each account under Accounts says from which day IBKR report by mail brings its rows. Earlier days stay as you typed or imported them.',
     unconfirmed: 'These filters are not confirmed yet',
@@ -173,17 +172,17 @@ export const hr: Translation<typeof en> = {
     refused: (reason) => `Ništa nije uvezeno. ${reason}`,
   },
   card: {
-    title: 'Izvješće IBKR-a poštom',
+    title: mailHr.card.title,
     subtitle: 'IBKR svaki dan može poslati svoje izvješće Activity Flex. Kuna ga čita ovdje i sama ga uvozi kad nema što pitati. Sve ostalo čeka da ga prihvatite.',
-    on: 'Čitaj izvješće iz pošte',
+    on: mailHr.card.on,
     onHelp: 'Svaka sinkronizacija pretražuje poštu. Kuna je samo čita i nikad ne označava, ne premješta ni ne sprema poruke.',
     off: 'Isključeno',
     readFrom: (senders) => `Čita poštu od ${senders.join(', ')}`,
-    senders: 'Pošiljatelj',
-    sendersHelp: 'Adresa s koje IBKR šalje. Više adresa odvojite zarezom.',
-    subject: 'Predmet sadrži',
+    senders: mailHr.card.senders,
+    sendersHelp: mailHr.card.sendersHelp,
+    subject: mailHr.card.subject,
     subjectHelp: 'Prazno prihvaća svaki predmet.',
-    contents: 'Riječi u poruci',
+    contents: mailHr.card.contents,
     contentsHelp: 'Gmail traži te riječi. Prazno prihvaća svaku poruku.',
     startDays: 'Svaki račun pod Računi kaže od kojeg dana izvješće IBKR-a poštom donosi njegove retke. Raniji dani ostaju kako ste ih upisali ili uvezli.',
     unconfirmed: 'Ovi filtri još nisu potvrđeni',
@@ -232,13 +231,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** What each field of the mail card says it lacks: senders their help, and a phrase Gmail cannot search for the mail search's wording of its fault. */
-export function mailReaderErrors(faults: Readonly<Record<MailReaderField, MailReaderFault | null>>): Readonly<Record<MailReaderField, string | null>> {
-  const text = (field: MailReaderField): string | null => {
-    const fault = faults[field]
-    if (fault === null) return null
-    return fault.kind === 'unsearchable' ? mailWords.searchFault(fault.search) : words.card.sendersHelp
-  }
-  return { senders: text('senders'), subject: text('subject'), contents: text('contents') }
-}

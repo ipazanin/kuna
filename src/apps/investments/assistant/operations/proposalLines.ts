@@ -1,13 +1,13 @@
 import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
 import { words as cardWords } from '../../../../shared/app/words'
 import { words as holdingsWords } from '../../holdings/application/words'
-import { words as mailWords } from '../../mail/presentation/words'
+import { words as mailWords } from '../../mail/application/words'
 import { thresholdText } from '../../checks/presentation/checkLines'
-import { words as settingsWords } from '../../settings/presentation/words'
+import { words as settingsWords } from '../../settings/application/words'
 import { words as checkWords } from '../../checks/application/words'
 import { words as vendorWords } from '../../prices/infrastructure/vendors/words'
 import { storedCityText } from '../../tax/presentation/surtaxCityChoices'
-import { words as taxWords } from '../../tax/presentation/words'
+import { words as taxWords } from '../../tax/application/words'
 import type { CashMovement } from '../../workbook/domain/cashMovement'
 import { NEW_CHECK_DEFAULTS } from '../../workbook/domain/checkSetting'
 import type { CheckSetting } from '../../workbook/domain/checkSetting'
@@ -46,7 +46,7 @@ import type { Target } from '../../workbook/domain/target'
 import type { Trade } from '../../workbook/domain/trade'
 import type { Transfer } from '../../workbook/domain/transfer'
 import { words as recordWords } from '../../workbook/domain/words'
-import { words as transactionWords } from '../../transactions/presentation/words'
+import { words as transactionWords } from '../../transactions/application/words'
 import { words } from '../words'
 import type { CardNote, ProposalGroup } from '../../../../shared/app/assistantOperations'
 import { withRemoved } from '../../../../shared/app/cardRecords'
@@ -334,7 +334,7 @@ function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: st
   if (isKind(kind, TARGET_RECORDS, record)) return sliceText(record.slice, namesOf)
   if (isKind(kind, CHECK_RECORDS, record)) return checkWords.labels[record.check]
   if (isKind(kind, MAIL_READER_RECORDS, record)) return mailWords.card.title
-  if (isSurtaxCity(kind, record)) return taxWords.surtaxCity.title
+  if (isSurtaxCity(kind, record)) return recordWords.settingLabels.surtaxCity2023
   return fallback
 }
 

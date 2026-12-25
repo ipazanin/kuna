@@ -1,3 +1,4 @@
+import { en as settingsEn, hr as settingsHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { withFullStop } from '../../../../shared/text/withFullStop'
@@ -6,10 +7,10 @@ import { withFullStop } from '../../../../shared/text/withFullStop'
 // The Investments file is datoteka ulaganja in Croatian.
 
 export const en = {
-  title: 'Settings',
+  title: settingsEn.title,
   description:
     'Where the Investments file is kept, with its export, the switch to another place and the delete of its data, your accounts, the benchmark, where the prices come from, and the thresholds of the portfolio checks.',
-  tabs: { label: 'Parts of the settings', general: 'General', prices: 'Prices', checks: 'Checks', assistant: 'Assistant' },
+  tabs: settingsEn.tabs,
   books: 'Investments books',
   localTitle: 'Investments file',
   export: 'Export',
@@ -19,12 +20,8 @@ export const en = {
     subtitle: 'Each account at a broker, which holds units and cash',
     none: 'No account yet. One is added with the first transaction too.',
     add: 'Add account',
-    fromMail: (day: string) => `IBKR report by mail from ${day}`,
-    uploads: 'Reports you upload',
-    uploadsFrom: (day: string) => `reports you upload from ${day}`,
-    byHandFrom: (day: string) => `by hand from ${day}`,
+    ...settingsEn.accounts,
     readerOff: 'reader off',
-    byHand: 'By hand',
   },
   history: {
     title: 'Your history',
@@ -50,7 +47,7 @@ export const en = {
     subtitle: 'What Holdings checks, and how far each check lets the portfolio lean',
     on: 'On',
     standard: (limit: string) => `Default threshold ${limit}`,
-    error: 'A percent above 0, at most 100',
+    error: settingsEn.checks.error,
     changed: (check: string) => `${check}: threshold changed`,
     switchedOn: (check: string) => `${check}: check on`,
     switchedOff: (check: string) => `${check}: check off`,
@@ -63,8 +60,8 @@ export const en = {
     name: 'Name',
     nameHelp: 'Such as the broker and what the account is for',
     note: 'Note',
-    nameError: 'A name',
-    rowsFrom: 'Rows come in',
+    nameError: settingsEn.accountForm.nameError,
+    rowsFrom: settingsEn.accountForm.rowsFrom,
     rowsFromOptions: { mail: 'IBKR report by mail', 'provider-file': 'Reports you upload', 'by-hand': 'By hand' },
     periodsHelp:
       "Each source brings the rows of its days, until the next source's day. IBKR report by mail brings no row before its day, and no row typed, copied or imported goes on a day another source fills.",
@@ -105,9 +102,9 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  title: 'Postavke',
+  title: settingsHr.title,
   description: 'Gdje se čuva datoteka ulaganja, s izvozom, premještanjem na drugo mjesto i brisanjem podataka, vaši računi, referentni indeks, odakle dolaze cijene te pragovi provjera portfelja.',
-  tabs: { label: 'Dijelovi postavki', general: 'Općenito', prices: 'Cijene', checks: 'Provjere', assistant: 'Asistent' },
+  tabs: settingsHr.tabs,
   books: 'Datoteka ulaganja',
   localTitle: 'Datoteka ulaganja',
   export: 'Izvezi',
@@ -117,12 +114,8 @@ export const hr: Translation<typeof en> = {
     subtitle: 'Svaki račun kod brokera, na kojem su jedinice i novac',
     none: 'Još nema računa. Račun se dodaje i s prvom transakcijom.',
     add: 'Dodaj račun',
-    fromMail: (day) => `Izvješće IBKR-a poštom od ${day}`,
-    uploads: 'Izvješća koja učitate',
-    uploadsFrom: (day) => `izvješća koja učitate od ${day}`,
-    byHandFrom: (day) => `ručno od ${day}`,
+    ...settingsHr.accounts,
     readerOff: 'čitanje isključeno',
-    byHand: 'Ručno',
   },
   history: {
     title: 'Vaša povijest',
@@ -148,7 +141,7 @@ export const hr: Translation<typeof en> = {
     subtitle: 'Što Pozicije provjeravaju i koliko svaka provjera dopušta da portfelj bude nagnut',
     on: 'Uključeno',
     standard: (limit) => `Zadani prag ${limit}`,
-    error: 'Postotak veći od 0, najviše 100',
+    error: settingsHr.checks.error,
     changed: (check) => `${check}: prag promijenjen`,
     switchedOn: (check) => `${check}: provjera uključena`,
     switchedOff: (check) => `${check}: provjera isključena`,
@@ -161,8 +154,8 @@ export const hr: Translation<typeof en> = {
     name: 'Naziv',
     nameHelp: 'Na primjer broker i za što je račun',
     note: 'Napomena',
-    nameError: 'Upiši naziv',
-    rowsFrom: 'Retci stižu',
+    nameError: settingsHr.accountForm.nameError,
+    rowsFrom: settingsHr.accountForm.rowsFrom,
     rowsFromOptions: { mail: 'Izvješće IBKR-a poštom', 'provider-file': 'Izvješća koja učitate', 'by-hand': 'Ručno' },
     periodsHelp:
       'Svaki izvor donosi retke svojih dana, do dana sljedećeg izvora. Izvješće IBKR-a poštom ne donosi retke prije svojega dana, a upisani, prepisani ili uvezeni redak ne ide na dan koji puni drugi izvor.',

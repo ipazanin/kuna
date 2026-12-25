@@ -10,7 +10,7 @@ import { words as recordWords } from '../../workbook/domain/words'
 import AccountField from './AccountField.vue'
 import InstrumentField from './InstrumentField.vue'
 import type { TransactionTexts } from '../domain/transactionDraft'
-import type { TransactionErrors } from './words'
+import type { TransactionErrors } from '../application/words'
 import { words } from './words'
 import DayField from '../../../../shared/ui/DayField.vue'
 

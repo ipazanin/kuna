@@ -6,7 +6,7 @@ import type { TransactionKind, TransactionRecord } from '../../transactions/doma
 import { matchingDeposit } from '../../transactions/domain/matchingDeposit'
 import { ecbRateText, importKeysOf, keyOf, rateCurrency, textsOf, transactionDraft } from '../../transactions/domain/transactionDraft'
 import type { Happening, TransactionTexts } from '../../transactions/domain/transactionDraft'
-import { transactionErrors, words as transactionWords } from '../../transactions/presentation/words'
+import { transactionErrors, words as transactionWords } from '../../transactions/application/words'
 import { CASH_MOVEMENT_KINDS } from '../../workbook/domain/cashMovement'
 import { INCOME_KINDS } from '../../workbook/domain/income'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'

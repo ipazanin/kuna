@@ -15,7 +15,7 @@ import { heldOrNewReader, writeLeftOut, writeReader } from '../../mail/applicati
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { mailReaderFaults, mailReaderTexts, withMailField } from '../../mail/domain/mailReaderTexts'
 import type { MailReaderField, MailReaderTexts } from '../../mail/domain/mailReaderTexts'
-import { mailReaderErrors } from '../../mail/presentation/words'
+import { mailReaderErrors } from '../../mail/application/words'
 import { seriesKey } from '../../prices/domain/pricesFile'
 import { transactionRecordKind } from '../../transactions/application/transactionWrites'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'

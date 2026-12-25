@@ -3,7 +3,7 @@ import { TARGET_WRITES, replaceRows } from '../../holdings/application/mixWrites
 import { words as holdingsWords } from '../../holdings/application/words'
 import { writeCheck } from '../../checks/application/checkWrites'
 import { benchmarkChanges } from '../../performance/domain/benchmark'
-import { words as settingsWords } from '../../settings/presentation/words'
+import { words as settingsWords } from '../../settings/application/words'
 import { CHECKS, CHECK_DEFAULTS } from '../../workbook/domain/checkSetting'
 import type { CheckName } from '../../workbook/domain/checkSetting'
 import { HUNDRED_PERCENT, fitsPercent } from '../../workbook/domain/investmentFields'

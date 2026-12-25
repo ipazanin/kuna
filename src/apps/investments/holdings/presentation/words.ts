@@ -12,7 +12,7 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 // A holding is pozicija in Croatian, and a lot still held is a kupnja koju još držite, since the word lot reads as English.
 
 export const en = {
-  title: 'Holdings',
+  title: holdingsEn.title,
   description: 'What you hold and the cash of every account.',
   worth: (count: number, value: string, day: string): EnglishForms => ({
     one: `${count} holding and the cash, worth ${value} at the close of ${day}`,
@@ -60,7 +60,7 @@ export const en = {
   nothingHeld: 'Nothing held yet',
   nothingHeldDescription: 'A holding shows here once its first buy is in the Investments file.',
   noMatch: (query: string) => `No holding or account matches "${query}".`,
-  holding: 'Holding',
+  holding: holdingsEn.holding,
   allHoldings: 'All holdings',
   missing: 'This holding is not in the Investments file.',
   quotedIn: (currency: string) => `quoted in ${currency}`,
@@ -437,7 +437,7 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  title: 'Pozicije',
+  title: holdingsHr.title,
   description: 'Što držite i novac na svakom računu.',
   worth: (count, value, day) => ({
     one: `${count} pozicija i novac, vrijednost ${value} na zatvaranju ${day}`,
@@ -491,7 +491,7 @@ export const hr: Translation<typeof en> = {
   nothingHeld: 'Još ništa ne držite',
   nothingHeldDescription: 'Pozicija se pojavi ovdje kad je njezina prva kupnja u datoteci ulaganja.',
   noMatch: (query) => `Nijedna pozicija ni račun ne odgovaraju upitu „${query}”.`,
-  holding: 'Pozicija',
+  holding: holdingsHr.holding,
   allHoldings: 'Sve pozicije',
   missing: 'Ove pozicije nema u datoteci ulaganja.',
   quotedIn: (currency) => `kotira u ${currency}`,

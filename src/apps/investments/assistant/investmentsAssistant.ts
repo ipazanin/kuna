@@ -1,7 +1,7 @@
 import { ACCOUNT_ROUTE } from '../accounts/presentation/accountLinks'
 import { words as accountWords } from '../accounts/presentation/words'
 import { HOLDING_ROUTE, HOLDINGS_ROUTE } from '../holdings/presentation/holdingLinks'
-import { words as holdingsWords } from '../holdings/presentation/words'
+import { words as holdingsWords } from '../holdings/application/words'
 import { words as incomeWords } from '../income/presentation/words'
 import { words as mailWords } from '../mail/presentation/words'
 import {
@@ -15,7 +15,7 @@ import {
 import { words as overviewWords } from '../overview/presentation/words'
 import { PERFORMANCE_ROUTE, periodOfKey } from '../performance/presentation/performanceLinks'
 import { words as performanceWords } from '../performance/presentation/words'
-import { words as settingsWords } from '../settings/presentation/words'
+import { words as settingsWords } from '../settings/application/words'
 import { TAX_ROUTE } from '../tax/presentation/taxLinks'
 import { words as taxWords } from '../tax/presentation/words'
 import { TRANSACTIONS_ROUTE } from '../transactions/domain/transactionLinks'
