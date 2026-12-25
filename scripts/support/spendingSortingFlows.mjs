@@ -1346,6 +1346,51 @@ export function spendingEventsFlowIn(language) {
   }
 }
 
+/** The buttons of the selection bar whose middle sits more than 2 px off the count's, from 1,024 px, where the bar keeps one line. */
+function selectionBarOffLine(page) {
+  return page.evaluate(() => {
+    if (window.innerWidth < 1024) return []
+    const middle = (element) => {
+      const box = element.getBoundingClientRect()
+      return box.top + box.height / 2
+    }
+    const count = middle(document.querySelector('[data-testid="selection-bar-count"]'))
+    return [...document.querySelectorAll('[data-testid="selection-bar"] button, [data-testid="selection-bar"] a')]
+      .filter((button) => button.getClientRects().length > 0 && Math.abs(middle(button) - count) > 2)
+      .map((button) => button.textContent?.trim() || button.getAttribute('aria-label') || '')
+  })
+}
+
+/**
+ * With rows picked, the narrowest window from 1,024 px whose page has room for both shared-cost buttons, found by halving, still
+ * keeps the selection bar on one line, since the long Croatian buttons need the most room just past the menu's threshold.
+ */
+async function sharedCostButtonsOnOneLine(page) {
+  const before = page.viewport()
+  const menuShows = async (width) => {
+    await page.setViewport({ ...before, width })
+    await delay(300)
+    return (await page.$('[data-testid="spending-selection-shared-cost-menu"]')) !== null
+  }
+  try {
+    if (!(await menuShows(1024))) throw new Error('the selection bar shows both shared-cost buttons at 1024 px, where the page has no room for them')
+    let menu = 1024
+    let buttons = 1440
+    if (await menuShows(buttons)) throw new Error('the selection bar keeps the Shared cost menu at 1440 px')
+    while (buttons - menu > 1) {
+      const width = Math.floor((menu + buttons) / 2)
+      if (await menuShows(width)) menu = width
+      else buttons = width
+    }
+    await menuShows(buttons)
+    const offLine = await selectionBarOffLine(page)
+    if (offLine.length > 0) throw new Error(`at ${buttons} px, where both shared-cost buttons first show, the selection bar wraps to a second line: ${offLine.join(', ')}`)
+  } finally {
+    await page.setViewport(before)
+    await delay(300)
+  }
+}
+
 /** On the sample Spending file's Entries: three rows selected and labelled Garden in one write, which one Undo takes back. */
 export function spendingSelectLabelFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1376,18 +1421,9 @@ export function spendingSelectLabelFlowIn(language) {
       return window.innerWidth < 640 ? 0 : middle('[data-testid="selection-bar-cancel"]') - middle('[data-testid="selection-bar-count"]')
     })
     if (Math.abs(cancelDrop) > 2) throw new Error(`Cancel on the selection bar sits ${Math.round(cancelDrop)} px off the count's line`)
-    const offLine = await page.evaluate(() => {
-      if (window.innerWidth < 1024) return []
-      const middle = (element) => {
-        const box = element.getBoundingClientRect()
-        return box.top + box.height / 2
-      }
-      const count = middle(document.querySelector('[data-testid="selection-bar-count"]'))
-      return [...document.querySelectorAll('[data-testid="selection-bar"] button, [data-testid="selection-bar"] a')]
-        .filter((button) => button.getClientRects().length > 0 && Math.abs(middle(button) - count) > 2)
-        .map((button) => button.textContent?.trim() || button.getAttribute('aria-label') || '')
-    })
+    const offLine = await selectionBarOffLine(page)
     if (offLine.length > 0) throw new Error(`the selection bar wraps to a second line, under the count: ${offLine.join(', ')}`)
+    if (language === 'hr' && page.viewport().width === 1024) await sharedCostButtonsOnOneLine(page)
     await inspect?.('Entries with three rows picked')
     await shoot('spending-select-three')
     // Room under the short sample month, so the page scrolls far enough for the tab row and the bar to stick.
