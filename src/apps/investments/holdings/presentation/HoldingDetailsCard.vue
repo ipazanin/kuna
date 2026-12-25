@@ -87,7 +87,7 @@ const actions = computed(() => [
   <AppCard :title="words.details.title" data-testid="holding-details">
     <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
       <UAlert v-if="details.problems !== null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="problem" :description="note" :actions="actions" data-testid="holding-fact-problem" />
-      <NoteLine v-if="details.typedFactsOnly" tone="muted" icon="i-lucide-pencil-line" as="div" class="opening-controls sm:[--opening-room:--spacing(1)]" data-testid="holding-typed-facts-only">
+      <NoteLine v-if="details.typedFactsOnly" tone="muted" icon="i-lucide-pencil-line" as="div" data-testid="holding-typed-facts-only">
         <span class="flex flex-wrap items-center gap-x-1">
           {{ words.details.typedFactsOnly }}
           <UButton
@@ -95,7 +95,7 @@ const actions = computed(() => [
             color="neutral"
             variant="link"
             size="sm"
-            class="inline-target quiet-link px-0"
+            class="inline-target quiet-link px-0 sm:-my-1.5"
             data-testid="holding-typed-facts-change"
             @click="emit('change', 'typed-facts-only')"
           />
