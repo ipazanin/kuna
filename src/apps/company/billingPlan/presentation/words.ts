@@ -111,6 +111,7 @@ export const en = {
   },
   page: {
     row: 'Plan row',
+    rowFrom: (day: string) => `Plan row, ${day}`,
     allRows: 'All plan rows',
     edit: 'Edit',
     missing: 'No such plan row',
@@ -263,6 +264,7 @@ export const hr: Translation<typeof en> = {
   },
   page: {
     row: 'Stavka plana',
+    rowFrom: (day) => `Stavka plana, ${day}`,
     allRows: 'Sve stavke plana',
     edit: 'Uredi',
     missing: 'Nema takve stavke plana',

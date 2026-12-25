@@ -2543,6 +2543,11 @@ export function billingRowPageFlowIn(language) {
     await delay(200)
     await press(opener.asElement())
     await reached(page, `${ROW_PAGE} [data-testid="billing-row-details"]`, '#/company/billing-row?row=', "the September fee's row")
+    const { subtitle, billableFrom } = await page.$eval(ROW_PAGE, (rowPage) => ({
+      subtitle: rowPage.querySelector('[data-testid="screen-title"] + p')?.textContent?.trim() ?? '',
+      billableFrom: rowPage.querySelector('[data-testid="billing-row-details"] dd')?.textContent?.trim() ?? '',
+    }))
+    if (billableFrom === '' || subtitle !== `${words.billing.page.row}, ${billableFrom}`) throw new Error(`the row's page is subtitled "${subtitle}", not its billable-from day "${billableFrom}"`)
     if (!(await clientLinks(page)).some((target) => target.includes('/company/client?client=northwind'))) throw new Error("the row's page does not link Northwind's page")
     const invoices = await page.$$eval(`${ROW_PAGE} a[data-testid="billing-row-invoice-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
     if (invoices.length === 0 || !invoices.every((target) => target.includes('/company/invoice?invoice='))) throw new Error(`the invoiced row's invoices open ${invoices.join(', ') || 'nothing'}`)

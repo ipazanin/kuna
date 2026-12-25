@@ -61,7 +61,15 @@ const facts = computed((): Fact[] => {
 </script>
 
 <template>
-  <DetailsPage :back="back" :state="pageState" :title="row === null ? '' : row.item" :description="words.page.row" :missing="missing" class="max-w-measure" data-testid="billing-row-page">
+  <DetailsPage
+    :back="back"
+    :state="pageState"
+    :title="row === null ? '' : row.item"
+    :description="row === null ? '' : words.page.rowFrom(dayLabel(row.date))"
+    :missing="missing"
+    class="max-w-measure"
+    data-testid="billing-row-page"
+  >
     <template v-if="row !== null" #actions>
       <UButton :to="editBillingRowLink(row)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="billing-row-page-edit" />
     </template>
