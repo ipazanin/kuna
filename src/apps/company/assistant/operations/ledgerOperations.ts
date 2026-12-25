@@ -42,7 +42,7 @@ import type { Rule, RuleConfidence } from '../../rules/domain/rule'
 import { moneyParts } from '../../../../shared/money/decimal'
 import { partsOfWhole } from '../../../../shared/money/partsOfWhole'
 import type { GivenPart } from '../../../../shared/money/partsOfWhole'
-import { words as sharedUiWords } from '../../../../shared/ui/words'
+import { words as partsWords } from '../../../../shared/money/partsOfWholeWords'
 import { absMoney, moneyFromAmount, negateMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { NO_RECORDS, recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
@@ -425,7 +425,7 @@ function partAmounts(row: Transaction, by: string, given: readonly (number | nul
       whole,
       given.map((amount): GivenPart<Money> => (amount === null ? 'rest' : moneyFromAmount(amount))),
     )
-    if ('refused' in placed) throw new StepRefused(sharedUiWords.split.refusals[placed.refused])
+    if ('refused' in placed) throw new StepRefused(partsWords[placed.refused])
     amounts = placed.parts
   }
   return row.amount < 0 ? amounts.map(negateMoney) : amounts

@@ -197,14 +197,6 @@ const OPERATIONS_ON_PRESENTATION = [
   'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/scenarios/presentation/scenariosView.ts',
 ]
 
-/** What the chat's operations still read from a presentation words file, a list that only shrinks. */
-const OPERATIONS_ON_PRESENTATION_WORDS = [
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/links/presentation/words.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/recipeWords.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/words.ts',
-  'src/apps/spending/assistant/operations/splitOperations.ts -> src/apps/spending/entries/presentation/words.ts',
-]
-
 /** Each app's published file and the one file of another app that may import it. */
 const PUBLISHED: Readonly<Record<string, readonly string[]>> = {
   'src/apps/loans/facts.ts': ['src/apps/assets/loans/application/assetLoans.ts', 'src/apps/spending/links/application/loanTargets.ts'],
@@ -727,11 +719,11 @@ describe('import boundaries', () => {
       expect([...new Set(found)].sort()).toEqual(OPERATIONS_ON_PRESENTATION)
     })
 
-    it('keeps the operations from taking any more words from presentation, for a list that only shrinks', () => {
+    it('keeps the operations from taking words from presentation', () => {
       const found = IMPORTS.filter((entry) => /\/assistant\/operations\//.test(entry.from) && entry.target !== null && /\/presentation\//.test(entry.target) && /[wW]ords\.ts$/.test(entry.target)).map(
         (entry) => `${entry.from} -> ${entry.target}`,
       )
-      expect([...new Set(found)].sort()).toEqual(OPERATIONS_ON_PRESENTATION_WORDS)
+      expect(found).toEqual([])
     })
 
     it("sets this device's settings only through what Kuna's assistant hands in, so neither reaches a secret or Google beyond the auto sync switch and the page's sync", () => {

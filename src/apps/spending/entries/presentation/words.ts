@@ -2,7 +2,7 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
-import { en as sharedEnglish, hr as sharedCroatian } from '../../../../shared/ui/words'
+import { en as entriesEn, hr as entriesHr } from '../application/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // An entry is unos and an account račun, both masculine.
@@ -215,17 +215,7 @@ export const en = {
     partEvent: (place: number) => `Event of part ${place}`,
     partCountsUnder: (place: number) => `Who part ${place} counts under`,
     halfAndHalf: 'Half and half',
-    /** Why a split cannot go, for the person on the screen and, in English, for the chat's model. */
-    refusals: {
-      ...sharedEnglish.split.refusals,
-      'transfer-leg': 'A move between your accounts stays whole.',
-      receipt: 'A receipt split this entry, so its lines follow the receipt.',
-      'too-few': 'A split has at least two parts.',
-      'unknown-category': 'Pick a category',
-      'group-with-children': 'Pick a category inside the group',
-      'between-accounts': 'A part never goes under Between my accounts.',
-      'linked-member': 'A part linked to a record in another app counts there, so it joins no shared cost. Unlink it first.',
-    },
+    refusals: entriesEn.split.refusals,
   },
 }
 
@@ -432,16 +422,7 @@ export const hr: Translation<typeof en> = {
     partEvent: (place) => `Događaj ${place}. dijela`,
     partCountsUnder: (place) => `Pod kim se vodi ${place}. dio`,
     halfAndHalf: 'Pola-pola',
-    refusals: {
-      ...sharedCroatian.split.refusals,
-      'transfer-leg': 'Prijenos između vaših računa ostaje cijeli.',
-      receipt: 'Fiskalni račun podijelio je ovaj unos, pa njegove stavke slijede račun.',
-      'too-few': 'Podjela ima barem dva dijela.',
-      'unknown-category': 'Odaberi kategoriju',
-      'group-with-children': 'Odaberi kategoriju unutar skupine',
-      'between-accounts': 'Dio nikad ne ide pod Između mojih računa.',
-      'linked-member': 'Dio povezan sa zapisom u drugoj aplikaciji broji se tamo, pa ne ide u zajednički trošak. Prvo ga odvežite.',
-    },
+    refusals: entriesHr.split.refusals,
   },
 }
 

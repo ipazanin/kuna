@@ -2,7 +2,7 @@ import { PART_AMOUNT, TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../sha
 import { removeSplitOf, writeEntry, writeEntrySplit } from '../../entries/application/entryWrites'
 import { entrySplit, newPartChoices } from '../../entries/domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../../entries/domain/entrySplit'
-import { words as entryWords } from '../../entries/presentation/words'
+import { words as entryWords } from '../../entries/application/words'
 import { refiledReceiptLines } from '../../receipts/domain/receiptLines'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'

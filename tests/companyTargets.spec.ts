@@ -9,7 +9,7 @@ import { companyTargetsFrom } from '../src/apps/spending/links/application/compa
 import { sourceIn } from '../src/apps/spending/links/application/linkTargets'
 import { linkStateOf } from '../src/apps/spending/links/domain/linkTarget'
 import type { OwnerPaymentTarget } from '../src/apps/spending/links/domain/linkTarget'
-import { choiceText, linkText, words } from '../src/apps/spending/links/presentation/words'
+import { choiceText, linkText, words } from '../src/apps/spending/links/application/words'
 import { dayLabel } from '../src/shared/calendar/dayLabel'
 import { moneyFromAmount } from '../src/shared/money/money'
 import { civil } from './fixtures/ledger'
