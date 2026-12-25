@@ -131,7 +131,7 @@ async function save(): Promise<void> {
   const written = await writes.write(
     before === null ? words.form.added : words.form.saved,
     (unit) => (before === null ? unit.of(BILLING_WRITES).add(after) : unit.of(BILLING_WRITES).change(before, after)),
-    { description: named(after), failedTitle: before === null ? words.form.notAdded : words.form.notSaved },
+    { description: named(after), undone: named(before ?? after), failedTitle: before === null ? words.form.notAdded : words.form.notSaved },
   )
   if (!written) return
   leaving.value = true
@@ -142,7 +142,12 @@ async function remove(): Promise<void> {
   const before = stored.value
   if (before === null) return
   leaving.value = true
-  const removed = await writes.write(words.form.deleted, (unit) => unit.of(BILLING_WRITES).remove(before), { key: 'delete', description: named(before), failedTitle: words.form.notDeleted })
+  const removed = await writes.write(words.form.deleted, (unit) => unit.of(BILLING_WRITES).remove(before), {
+    key: 'delete',
+    description: named(before),
+    undone: named(before),
+    failedTitle: words.form.notDeleted,
+  })
   if (removed) page.value?.leaveTo(planLink(yearOf(before.date)))
   else leaving.value = false
 }

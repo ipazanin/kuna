@@ -831,12 +831,25 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForSelector('[data-testid="billing-rows"]')
     await editLastRow()
     await page.tap('[data-testid="billing-row-delete"]')
+    const toastSaying = (title) =>
+      page.$$eval(
+        'li[data-slot="base"]',
+        (toasts, wanted) =>
+          toasts
+            .find((shown) => shown.querySelector('[data-slot="title"]')?.textContent?.trim() === wanted)
+            ?.querySelector('[data-slot="description"]')
+            ?.textContent?.trim() ?? '',
+        title,
+      )
     await waitForText(page, '[data-slot="title"]', 'Plan row deleted')
+    const deleted = await toastSaying('Plan row deleted')
+    await expect(Promise.resolve(deleted), (said) => said !== '', 'the Delete toast names no row')
     await page.waitForSelector('[data-testid="billing-rows"]', { timeout: 10_000 })
     await expect(rows(), (count) => count === before - 1, 'the deleted row is still on the list')
     await delay(700)
     await (await waitForText(page, 'button', 'Undo')).tap()
     await waitForText(page, '[data-slot="title"]', 'Undone')
+    await expect(toastSaying('Undone'), (said) => said === deleted, `Undo does not name the row as Delete did, "${deleted}"`)
     await expect(rows(), (count) => count === before, 'Undo did not bring the row back')
   })
 

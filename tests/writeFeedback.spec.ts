@@ -168,6 +168,17 @@ describe('what a toast says of a write', () => {
     expect(toasts.value[0]).not.toHaveProperty('description')
   })
 
+  it('says on Undo what the write named for its Undo, in place of the records put back', async () => {
+    toasts.value = []
+    await useRecordWrites(storeThat({ shownAtOnce: false })).write('Plan row deleted', () => {}, {
+      description: 'Monthly fee for Northwind, 31 Oct 2026',
+      undone: 'Monthly fee for Northwind, 31 Oct 2026',
+    })
+    toasts.value[0]?.actions?.find((action) => action.label === words.undo)?.onClick?.()
+
+    await vi.waitFor(() => expect(toasts.value[1]).toMatchObject({ title: words.undone, description: 'Monthly fee for Northwind, 31 Oct 2026' }))
+  })
+
   it('names the write that failed and puts a Drive failure in one plain sentence', async () => {
     toasts.value = []
     const failure = new GoogleApiError('https://www.googleapis.com/upload/drive/v3/files/x', 500, 'Backend Error')

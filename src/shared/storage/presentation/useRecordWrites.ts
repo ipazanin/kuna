@@ -19,6 +19,8 @@ export const UNDO_TOAST_DURATION = 10_000
 export interface RecordWriteOptions {
   /** What the toast says under its title. Defaults to the records written, by their labels. */
   readonly description?: string
+  /** What the Undo toast says under its title. Defaults to the records Undo put back, by their labels. */
+  readonly undone?: string
   /** True when the title already counts what the write changed, so the toast adds no line naming the records. */
   readonly titleCounts?: boolean
   /** A second action beside Undo, such as making a rule from the row just filed. */
@@ -44,6 +46,8 @@ let composablesMade = 0
 const DRIVE_FAILED_TOAST = 'drive-failed'
 /** The writes and undos the shared Drive toast names, each with how to ask for it again. */
 let failedOnDriveSoFar: readonly { readonly title: string; readonly again: () => Promise<unknown> }[] = []
+/** What the Undo toast of each announced write says under its title, where its write named it. */
+const undoneOf = new WeakMap<WriteReceipt, string>()
 
 export interface RecordWrites {
   /** True while a write of this composable waits or runs. */
@@ -59,7 +63,7 @@ export interface RecordWrites {
    */
   write(title: string, work: (unit: UnitOfWork) => void, options?: RecordWriteOptions): Promise<boolean>
   /** Says in a toast what a write of this session did, under its title, with Undo where it keeps one. */
-  announce(receipt: WriteReceipt, options?: Pick<RecordWriteOptions, 'description' | 'follow' | 'titleCounts'>): void
+  announce(receipt: WriteReceipt, options?: Pick<RecordWriteOptions, 'description' | 'undone' | 'follow' | 'titleCounts'>): void
   /** Puts back what a write of this session changed, and says so in a toast, or why it could not. */
   undo(write: SessionWrite): Promise<void>
 }
@@ -112,7 +116,7 @@ export function useRecordWrites(store: Pick<WorkbookStore<BooksRead>, 'state' | 
     try {
       await withGoogleAccess([], () => store.undo(write))
       const undone = store.state.writes.find((written) => written.undid === write.receipt)
-      const description = write.shownAtOnce ? write.receipt.title : undone === undefined ? null : recordsChangeInWords(undone.receipt, undone.undid)
+      const description = write.shownAtOnce ? write.receipt.title : (undoneOf.get(write.receipt) ?? (undone === undefined ? null : recordsChangeInWords(undone.receipt, undone.undid)))
       toast.add({ title: words.undone, ...(description === null ? {} : { description }), icon: 'i-lucide-undo-2', color: 'neutral' })
     } catch (failure) {
       refused(words.notUndone, failure, write.receipt.title, 'always', () => undo(write))
@@ -121,9 +125,10 @@ export function useRecordWrites(store: Pick<WorkbookStore<BooksRead>, 'state' | 
     }
   }
 
-  function announce(receipt: WriteReceipt, options: Pick<RecordWriteOptions, 'description' | 'follow' | 'titleCounts'> = {}): void {
+  function announce(receipt: WriteReceipt, options: Pick<RecordWriteOptions, 'description' | 'undone' | 'follow' | 'titleCounts'> = {}): void {
     const recorded = store.state.writes.find((written) => written.receipt === receipt)
     if (recorded === undefined) return
+    if (options.undone !== undefined) undoneOf.set(receipt, options.undone)
     toast.add({
       title: receipt.title,
       // The control already shows what changed, so its toast keeps to one row and stacks low on a phone.

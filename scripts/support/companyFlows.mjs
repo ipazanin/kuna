@@ -2568,6 +2568,7 @@ export function billingRowPageFlowIn(language) {
         throw new Error("after the save the row's page does not link Lumen's page")
       })
     await undoIn(page, press, words)
+    await elementSays(page, TOAST, [words.writes.undone, 'Northwind'], "the Undo toast does not name the row's client by its name, Northwind")
     await dismissToasts(page)
 
     await goToHash(page, '#/company/invoicing?tab=plan&p=all')
