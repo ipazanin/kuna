@@ -2505,7 +2505,8 @@ export function clientEditPageFlowIn(language) {
  * A plan row's page and its edit page. An address that names no row says so. On Invoicing, Plan the September fee's row opens
  * its page, whose client links the client's page and whose invoices each link their invoice. Its Edit opens the edit page, where
  * a new client is saved with a toast that names the new client, the row's page then links that client, and Undo puts the row
- * back. Add row opens the page that adds one, which says each field it needs under that field after Add.
+ * back. In the opened May, Lumen's Workshop invoice above the plan opens its invoice's page. Add row opens the page that adds
+ * one, which says each field it needs under that field after Add.
  */
 export function billingRowPageFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -2575,6 +2576,15 @@ export function billingRowPageFlowIn(language) {
     await undoIn(page, press, words)
     await elementSays(page, TOAST, [words.writes.undone, 'Northwind'], "the Undo toast does not name the row's client by its name, Northwind")
     await dismissToasts(page)
+
+    await goToHash(page, '#/company/invoicing?tab=plan&p=all&month=2026-05')
+    const abovePlan = '#billing-month-2026-05 [data-testid="billing-without-plan-row"]'
+    await page.waitForSelector(abovePlan, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the opened May lists no invoice above the plan as a row')
+    })
+    await shootAt(page, shoot, '#billing-month-2026-05', 'billing-month-above-plan')
+    await pressSelector(page, press, abovePlan)
+    await reached(page, '[data-testid="invoice-details"]', '#/company/invoice?invoice=', "the opened May's invoice above the plan")
 
     await goToHash(page, '#/company/invoicing?tab=plan&p=all')
     await pressSelector(page, press, '[data-testid="billing-add"]')

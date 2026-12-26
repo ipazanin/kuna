@@ -92,14 +92,18 @@ function toggle(month: MonthKey): void {
             <UIcon name="i-lucide-file-question-mark" class="size-3.5 shrink-0" aria-hidden="true" />
             <span>{{ words.months.invoicedAbove(month.label) }}</span>
           </p>
-          <ul class="flex flex-col">
-            <li v-for="line in month.withoutPlanLines" :key="line.key" class="plan-line">
-              <span class="swatch swatch-outline mt-1.25" style="--swatch: var(--tone-warning)" aria-hidden="true" />
-              <span class="min-w-0">
-                <CutText class="block type-body">{{ words.months.invoice(line.number) }}</CutText>
-                <span class="figure block type-caption">{{ words.months.issued(shortDayLabel(line.issued), line.clientName) }}</span>
-              </span>
-              <MoneyText :cents="line.amount" class="type-row-title" />
+          <ul class="near-figures flex flex-col">
+            <li v-for="line in month.withoutPlanLines" :key="line.key">
+              <ListRow
+                :to="line.to"
+                :title="words.months.invoice(line.number)"
+                :caption="words.months.issued(shortDayLabel(line.issued), line.clientName)"
+                flush
+                data-testid="billing-without-plan-row"
+              >
+                <template #lead><span class="swatch swatch-outline" style="--swatch: var(--tone-warning)" aria-hidden="true" /></template>
+                <template #amount><MoneyText :cents="line.amount" /></template>
+              </ListRow>
             </li>
           </ul>
         </div>
@@ -183,14 +187,6 @@ function toggle(month: MonthKey): void {
 
 .callout > svg {
   margin-top: 0.125rem;
-}
-
-.plan-line {
-  display: grid;
-  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 0.625rem;
-  padding: 0.375rem 0;
 }
 
 .share {

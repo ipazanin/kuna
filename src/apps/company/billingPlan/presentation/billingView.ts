@@ -60,6 +60,8 @@ export interface BillingRowLine {
 /** What an invoice issued in a month billed above the plan rows it could reach. */
 export interface WithoutPlanLine {
   readonly key: RecordId
+  /** The invoice's page. */
+  readonly to: RouteLocationRaw
   readonly number: string
   readonly clientName: string
   readonly issued: CivilDate
@@ -144,6 +146,7 @@ export function billingView(figures: BillingPlanFigures, register: { readonly cl
     .filter((share) => yearOf(share.invoice.issued) === year)
     .map((share): WithoutPlanLine => ({
       key: share.invoice.id,
+      to: invoiceLink(share.invoice),
       number: share.invoice.number,
       clientName: nameOf(share.invoice.client),
       issued: share.invoice.issued,
