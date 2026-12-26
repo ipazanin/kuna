@@ -1598,6 +1598,7 @@ export function spendingFirstAccountFlowIn(language) {
     await page.waitForSelector('[data-testid="getting-set-up"] [data-line="first-entries"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('Overview does not say what comes after the first account')
     })
+    await toast(page, SCREEN_WORDS[language].spendingAccounts.form.added)
     await dismissToasts(page)
     await pressSelector(page, press, '[data-line="first-entries"] a')
     await page

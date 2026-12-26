@@ -385,14 +385,30 @@ export async function toast(page, title) {
 }
 
 export async function dismissToasts(page) {
-  await page.evaluate((selector) => {
-    for (const close of document.querySelectorAll(`${selector} button[data-slot="close"]`)) close.click()
+  const pressed = await page.evaluateHandle((selector) => {
+    const shown = [...document.querySelectorAll(selector)]
+    for (const toast of shown) toast.querySelector('button[data-slot="close"]')?.click()
+    return shown
   }, TOAST)
   await page
     .waitForFunction((selector) => document.querySelectorAll(selector).length === 0, { timeout: 5_000 }, TOAST)
-    .catch(() => {
-      throw new Error('the toasts did not close')
+    .catch(async () => {
+      const stayed = await page.evaluate(
+        (selector, pressed) =>
+          [...document.querySelectorAll(selector)]
+            .map((toast) => {
+              const title = toast.querySelector('[data-slot="title"]')?.textContent?.trim() || 'untitled'
+              const close = toast.querySelector('button[data-slot="close"]') ? 'a close button' : 'no close button'
+              const when = pressed.includes(toast) ? 'there at the press' : 'shown after the press'
+              return `"${title}" (${toast.dataset.state ?? 'no state'}, ${close}, ${when})`
+            })
+            .join(', '),
+        TOAST,
+        pressed,
+      )
+      throw new Error(`the toasts did not close within 5 s: ${stayed}`)
     })
+  await pressed.dispose()
 }
 
 /** Presses Undo on the one toast that offers it and waits for "Undone". */
