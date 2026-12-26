@@ -12,8 +12,9 @@ export function cardHeaderGapsOn(page) {
 export function cardHeaderGapsOnScreen() {
   const GAP = 12
   const TOLERANCE = 1
-  // A chart's frame keeps its height whether it draws or says it is empty, so it counts as drawn. A button counts only by what it draws, since a ghost button's box is not seen.
-  const DRAWN_ALONE = 'canvas, svg, img, input, select, textarea, .chart-body'
+  // A chart's frame keeps its height whether it draws or says it is empty, so it counts as drawn, unless it shows the chart as a
+  // table, whose words start where they show. A button counts only by what it draws, since a ghost button's box is not seen.
+  const DRAWN_ALONE = 'canvas, svg, img, input, select, textarea, .chart-body:not(:has(.data-table))'
   const ROW_LIGHTS = "[data-list-row], .focus-inset, [data-chat-tagged='row'], tr[data-chat-tagged='row'] > *"
   const band = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-band')) || 0
   /** Whether the element shows a box of its own, which a screen reader's hidden text of one pixel does not. */

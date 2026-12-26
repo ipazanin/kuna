@@ -4,6 +4,7 @@
 
 import { FAKE_HOME_LOAN, FAKE_LONG_LOAN } from '../../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
 import {
+  loansChartTableFlowIn,
   loansDialogsFlow,
   loansDialogsFlowIn,
   loansDriveFlow,
@@ -243,6 +244,24 @@ export function loansVisualFlows() {
       hash: `#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`,
       title: 'Home loan',
       run: loanChartCustomRangeFlowIn('hr'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: '&loans=sample&lang=hr' },
+    },
+    {
+      name: 'loans-chart-table',
+      hash: `#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`,
+      title: 'Home loan',
+      run: loansChartTableFlowIn('en'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: '&loans=sample' },
+    },
+    {
+      name: 'loans-chart-table-croatian',
+      hash: `#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`,
+      title: 'Home loan',
+      run: loansChartTableFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
       queries: { drive: '&loans=sample&lang=hr' },

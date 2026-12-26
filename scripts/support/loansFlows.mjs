@@ -22,6 +22,7 @@ import {
   fill,
   firstRunAt,
   goTo,
+  growsWithPage,
   inKunaFolder,
   lookAtDialog,
   lookAtEditPage,
@@ -1035,4 +1036,36 @@ export async function loansLongInformalLoanFlow(page, { shoot, inspect }) {
   if ((await rendered()) >= 100) throw new Error(`the movements card renders ${await rendered()} rows at its foot, not only those near the window`)
   await inspect?.('the foot of a long list of movements')
   await shoot('loans-informal-loan-long-foot')
+}
+
+/**
+ * A bank loan's Where the payments go as a table: it grows with the page rather than scrolling in the chart's height, shows its
+ * first ten months with Show all under them, and Show all brings every month in without a box of its own.
+ */
+export function loansChartTableFlowIn(language) {
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const CARD = '[data-testid="loan-payments-chart"]'
+    const ROWS = `${CARD} [data-testid="chart-table"] tbody tr`
+    const SHOW_ALL = `${CARD} [data-testid="show-all"]`
+    await pressSelector(page, press, `${CARD} [data-testid="chart-table-toggle"]`)
+    await page.waitForSelector(ROWS, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Table on Where the payments go shows no rows')
+    })
+    await inspect?.("a bank loan's payments as a table, its first ten months")
+    await shootAt(page, shoot, CARD, 'loans-chart-table', { block: 'start' })
+    await growsWithPage(page, '[data-testid="chart-table"]', CARD)
+    const first = await page.$$eval(ROWS, (rows) => rows.length)
+    if (first !== 10) throw new Error(`Where the payments go as a table shows ${first} months before Show all, not its first ten`)
+    const button = await page.$(`${SHOW_ALL}[aria-expanded="false"]`)
+    if (button === null) throw new Error('Where the payments go as a table runs past ten months with no Show all under it')
+    await press(button)
+    await page
+      .waitForFunction((selector) => document.querySelectorAll(selector).length > 10, { timeout: 5_000 }, ROWS)
+      .catch(() => {
+        throw new Error('Show all on Where the payments go brings no more months in')
+      })
+    await growsWithPage(page, '[data-testid="chart-table"]', CARD)
+    await shootAt(page, shoot, await page.$(SHOW_ALL), 'loans-chart-table-all')
+  }
 }

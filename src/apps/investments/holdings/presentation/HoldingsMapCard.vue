@@ -51,13 +51,14 @@ function open(selection: ChartPointSelection): void {
     :option="map.option"
     :height="320"
     :phone-height="260"
+    :table-rows="map.tiles.length"
     collapse-id="holdings.map"
     :start-collapsed="phone"
     data-testid="holdings-map"
     @select="open"
   >
     <template #legend><ChartLegend :entries="legend" /></template>
-    <template #table>
+    <template #table="{ shown }">
       <caption class="sr-only">
         {{
           words.map.title
@@ -72,7 +73,7 @@ function open(selection: ChartPointSelection): void {
         </tr>
       </thead>
       <tbody>
-        <RecordRow v-for="tile in map.tiles" :key="tile.holding.instrument.id" :to="holdingLink(tile.holding.instrument)">
+        <RecordRow v-for="tile in map.tiles.slice(0, shown)" :key="tile.holding.instrument.id" :to="holdingLink(tile.holding.instrument)">
           <th scope="row" class="cell-wraps text-start font-normal">
             <DrillLink kind="record" :to="holdingLink(tile.holding.instrument)" in-cell class="text-highlighted">{{ tile.holding.instrument.name }}</DrillLink>
           </th>

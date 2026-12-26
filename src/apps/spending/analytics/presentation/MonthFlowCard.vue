@@ -27,9 +27,10 @@ withDefaults(
     :loading="loading"
     :height="300"
     :phone-height="260"
+    :table-rows="chart.table.rows.length"
   >
     <template #legend><ChartLegend :entries="chart.legend" /></template>
-    <template #table>
+    <template #table="{ shown }">
       <caption class="sr-only">
         {{
           title
@@ -44,7 +45,7 @@ withDefaults(
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in chart.table.rows" :key="row.month">
+        <tr v-for="row in chart.table.rows.slice(0, shown)" :key="row.month">
           <th scope="row" class="text-start font-normal text-toned">{{ row.label }}</th>
           <td v-for="(cell, index) in row.cells" :key="index" class="figure text-end">{{ cell }}</td>
         </tr>

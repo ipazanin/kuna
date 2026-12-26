@@ -175,7 +175,7 @@ function save(): void {
 
 <template>
   <CategoryFilterBar v-model="filters" :roles="modifiers" :tax-classes="classChoices" :shares="shares" :shown="rows.length" :total="drafts.length" :kept="kept" />
-  <div class="table-frame relative mx-1 my-2 sm:mx-2" data-testid="categories-frame">
+  <div class="relative mx-1 mt-2 overflow-x-auto pb-2 sm:mx-2" data-testid="categories-frame">
     <table class="data-table editor-table w-full" data-testid="categories-editor">
       <thead>
         <tr>
@@ -364,43 +364,16 @@ function save(): void {
       </tbody>
     </table>
   </div>
-  <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5">
+  <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5" :class="{ 'save-row-sticks': dirty }">
     <UButton :to="addLink" :label="words.categories.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-category" />
-    <span class="flex-1" />
-    <UButton :label="words.categories.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="discard" />
-    <UButton :label="words.categories.save" icon="i-lucide-save" size="sm" :loading="saving" :disabled="!dirty || errors.size > 0 || saving || refused" data-testid="save-categories" @click="save" />
+    <div class="ms-auto flex gap-2">
+      <UButton :label="words.categories.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="discard" />
+      <UButton :label="words.categories.save" icon="i-lucide-save" size="sm" :loading="saving" :disabled="!dirty || errors.size > 0 || saving || refused" data-testid="save-categories" @click="save" />
+    </div>
   </div>
 </template>
 
 <style scoped>
-/*
- * The table scrolls inside the card under its own header, so a long tab never grows the page. The
- * page header, the tabs, the card's header and the filters take about 21rem above it and Save 4rem
- * below, so the whole card fits the window at the top of the page. On a 900 px laptop screen that
- * leaves the 24rem floor, seven rows. On a phone the top bar and the tab row stay on screen, so
- * the table takes what the window leaves under them and above Add and Save, its header in view.
- */
-.table-frame {
-  max-height: max(24rem, calc(100dvh - 25rem));
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-@media (max-width: 639px) {
-  .table-frame {
-    max-height: max(18rem, calc(100dvh - 22rem));
-  }
-}
-
-.editor-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--surface-raised);
-  border-bottom: 0;
-  box-shadow: inset 0 -1px 0 var(--border-default);
-}
-
 .editor-table td {
   vertical-align: top;
 }

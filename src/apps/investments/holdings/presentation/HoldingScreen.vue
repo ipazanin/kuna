@@ -150,6 +150,7 @@ const description = computed(() => {
         :empty-description="words.chart.emptyDescription"
         :height="280"
         :phone-height="220"
+        :table-rows="chart.table.rows.length"
         data-testid="holding-price-chart"
       >
         <template #legend>
@@ -165,7 +166,7 @@ const description = computed(() => {
             />
           </div>
         </template>
-        <template #table>
+        <template #table="{ shown }">
           <caption class="sr-only">
             {{
               words.chart.title
@@ -183,7 +184,7 @@ const description = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in chart.table.rows" :key="row.label">
+            <tr v-for="row in chart.table.rows.slice(0, shown)" :key="row.label">
               <th scope="row" class="text-start font-normal text-toned">{{ row.label }}</th>
               <td class="figure text-end">{{ row.close }}</td>
               <td v-if="chart.table.comparedHeading !== null" class="figure text-end">{{ row.compared }}</td>

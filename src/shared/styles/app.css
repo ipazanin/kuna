@@ -137,6 +137,34 @@ html {
 }
 
 /*
+ * The Add, Discard and Save row under a table that grows with the page, held at the bottom of the window above the toasts while
+ * a change waits to be saved, so Save stays in reach however long the table runs. It reaches up into the gap under the table for
+ * room above its buttons, and its line draws inside it, so nothing moves when it starts to stick.
+ */
+@utility save-row-sticks {
+  margin-top: -0.5rem;
+  padding-top: 0.5rem;
+  position: sticky;
+  bottom: max(env(safe-area-inset-bottom), var(--toast-room));
+  z-index: var(--z-index-control);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 var(--border-default);
+  border-end-start-radius: calc(var(--radius-card) - 1px);
+  border-end-end-radius: calc(var(--radius-card) - 1px);
+}
+
+/* While a Save row sticks, a field the keyboard moves to stops above it as well as above the toasts. On a phone the row wraps to two lines of 44 px controls. */
+html:has(.save-row-sticks) {
+  scroll-padding-bottom: calc(max(env(safe-area-inset-bottom), var(--toast-room)) + 8rem);
+}
+
+@media (min-width: 640px) {
+  html:has(.save-row-sticks) {
+    scroll-padding-bottom: calc(max(env(safe-area-inset-bottom), var(--toast-room)) + 4rem);
+  }
+}
+
+/*
  * Kuna's one focus ring on every control. It stays outside the layers on purpose, so it wins over the faint halo each Nuxt UI
  * component draws with its own focus utilities. A focus utility in a control's class has no effect, so a control that needs
  * another ring gets a rule in this file.

@@ -642,6 +642,21 @@ export async function scrollToTop(page, selector) {
   await delay(300)
 }
 
+/** Fails when the list or table at `selector` scrolls inside a box of its own, anywhere up to its card at `card`, instead of growing with the page. */
+export async function growsWithPage(page, selector, card) {
+  const boxed = await page.$eval(
+    `${card} ${selector}`,
+    (list, cardSelector) => {
+      const scrolls = (element) => element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)
+      const holder = list.closest(cardSelector)
+      for (let element = list; element !== null && element !== holder; element = element.parentElement) if (scrolls(element)) return element.scrollHeight - element.clientHeight
+      return 0
+    },
+    card,
+  )
+  if (boxed > 0) throw new Error(`${selector} in ${card} scrolls inside its own box, ${boxed} px of it hidden`)
+}
+
 /** Opens a collapsed card by its test id, scrolled to the middle first. */
 export async function openCard(page, press, testId) {
   const toggle = await page.waitForSelector(`[data-testid="${testId}"] [data-testid="card-toggle"]`, { timeout: 10_000 }).catch(() => {

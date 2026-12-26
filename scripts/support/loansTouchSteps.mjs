@@ -156,6 +156,13 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
       await toggle.tap()
       const row = '[data-testid="loan-balance-chart"] [data-testid="chart-table"] tbody tr'
       await page.waitForSelector(row)
+      const showAll = await page.$('[data-testid="loan-balance-chart"] [data-testid="show-all"][aria-expanded="false"]')
+      if (showAll !== null) {
+        await showAll.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+        await delay(200)
+        await showAll.tap()
+        await delay(200)
+      }
       const rows = await page.$$eval(row, (found) => found.length)
       await toggle.tap()
       return rows

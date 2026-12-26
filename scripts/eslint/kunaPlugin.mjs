@@ -140,10 +140,34 @@ const pickerMinWidths = {
 }
 
 const fixedHeight = /^(?:max-)?h-(?:\d|\[)/
+const fullHeight = /^(?:max-)?h-full$/
 const scrolls = /^overflow(?:-y)?-(?:auto|scroll)$/
+const scrollBoxMessage = 'A list or text keeps to the page scroll. A list shows its first entries with ShowAllButton, and raw text its first lines with ClampedText.'
+
+/** A height in a style block that follows the room there is rather than setting one. */
+const roomHeight = /^(?:auto|none|100%|inherit|unset|fit-content|min-content|max-content|var\([^)]*available-height[^)]*\))$/
+
+/** Whether one rule body of a style block sets a height or max-height and scrolls up and down inside it. */
+function ruleScrolls(body) {
+  const declarations = body.split(';').map((declaration) => declaration.split(':').map((part) => part.trim().toLowerCase()))
+  const setsHeight = declarations.some(([property, ...rest]) => /^(?:max-)?height$/.test(property) && !roomHeight.test(rest.join(':').replace(/\s*!important$/, '')))
+  const scrollsDown = declarations.some(([property, ...rest]) => (property === 'overflow-y' || property === 'overflow') && /^(?:auto|scroll)$/.test(rest.join(':').split(/\s+/).at(-1) ?? ''))
+  return setsHeight && scrollsDown
+}
+
+/** Whether an element binds a height or a max-height in its `:style`. */
+const bindsHeight = (element) =>
+  element?.type === 'VElement' &&
+  element.startTag.attributes.some(
+    (attribute) =>
+      boundAs(attribute, 'style') &&
+      attribute.directive &&
+      partsOf(attribute.value?.expression ?? null, (part) => part.type === 'Property' && ['height', 'maxHeight', 'max-height'].includes(part.key.name ?? part.key.value)).length > 0,
+  )
 
 /**
- * An element held to a set height that scrolls inside it, such as max-h-64 with overflow-y-auto, at any width. A list
+ * An element held to a set height that scrolls inside it, at any width: max-h-64 with overflow-y-auto in its classes, a rule
+ * of a style block with both, or a scrolling element that binds its height in `:style` or fills a parent that does. A list
  * shows its first entries with ShowAllButton and raw text its first lines with ClampedText, so the page keeps one scroll.
  * A height from the room there is, such as a popover's max-h-(--reka-popover-content-available-height), is no set height.
  */
@@ -151,16 +175,17 @@ const scrollBoxes = {
   meta: { type: 'problem', schema: [] },
   create(context) {
     const visitors = {
+      "VElement[name='style'] > VText"(node) {
+        if ([...node.value.matchAll(/\{([^{}]*)\}/g)].some(([, body]) => ruleScrolls(body))) context.report({ node, message: scrollBoxMessage })
+      },
       VElement(element) {
         const names = classStringsOf(element).flatMap((classes) => utilitiesOf(classes).map(({ name }) => name))
-        if (!names.some((name) => fixedHeight.test(name)) || !names.some((name) => scrolls.test(name))) return
-        context.report({
-          node: element.startTag,
-          message: 'A list or text keeps to the page scroll. A list shows its first entries with ShowAllButton, and raw text its first lines with ClampedText.',
-        })
+        if (!names.some((name) => scrolls.test(name))) return
+        const boxed = names.some((name) => fixedHeight.test(name)) || bindsHeight(element) || (names.some((name) => fullHeight.test(name)) && bindsHeight(element.parent))
+        if (boxed) context.report({ node: element.startTag, message: scrollBoxMessage })
       },
     }
-    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+    return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
   },
 }
 

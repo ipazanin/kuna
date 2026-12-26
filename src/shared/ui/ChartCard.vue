@@ -15,7 +15,7 @@ export interface ChartZoomWindow {
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UEmpty from '@nuxt/ui/components/Empty.vue'
@@ -36,6 +36,7 @@ import ChoiceButtons from './ChoiceButtons.vue'
 import DayField from './DayField.vue'
 import DrillLink from './DrillLink.vue'
 import FigureTable from './FigureTable.vue'
+import ShowAllButton, { FIRST_SHOWN } from './ShowAllButton.vue'
 import { words } from './words'
 
 const props = withDefaults(
@@ -60,6 +61,8 @@ const props = withDefaults(
     categoryLabel?: (category: string) => string
     /** Where a value in the table view leads, when the chart's marks drill. */
     linkAt?: (selection: ChartPointSelection) => RouteLocationRaw | null
+    /** How many rows the `table` slot draws, which it cuts to the `shown` it is given. */
+    tableRows?: number
     /** Makes the chart collapsible, as AppCard's collapse id does, under its own id such as "year.konto". */
     collapseId?: string
     /** The one line the collapsed chart shows under its title. */
@@ -142,6 +145,12 @@ const TALLEST_STRETCH = 420
 const plotHeight = computed(() => (phone.value ? (props.phoneHeight ?? props.height) : props.height))
 
 const showTable = ref(false)
+const tableShown = computed(() => showTable.value && !(props.empty && !props.loading))
+const tableId = useId()
+const allRows = ref(false)
+const rowCount = computed(() => props.tableRows ?? table.value.rows.length)
+/** The table view grows with the page and shows its first rows, as every long list does. */
+const shown = computed(() => (allRows.value ? rowCount.value : FIRST_SHOWN))
 
 interface TableCell {
   readonly value: number | null
@@ -237,36 +246,39 @@ function valueOf(point: unknown): number | null {
       <slot v-else name="legend" />
     </template>
 
-    <div class="chart-body grow px-2 pb-3 sm:px-3" :style="{ height: `${plotHeight}px`, maxHeight: `${Math.max(plotHeight, TALLEST_STRETCH)}px` }">
+    <div class="chart-body grow px-2 sm:px-3" :class="tableShown ? 'pb-4' : 'pb-3'" :style="tableShown ? {} : { height: `${plotHeight}px`, maxHeight: `${Math.max(plotHeight, TALLEST_STRETCH)}px` }">
       <UEmpty v-if="empty && !loading" data-empty-state icon="i-lucide-chart-no-axes-column" :title="emptyTitle" :description="emptyDescription" variant="naked" size="sm" class="h-full" />
-      <FigureTable v-else-if="showTable" class="h-full overflow-auto" data-testid="chart-table">
-        <slot name="table">
-          <caption class="sr-only">
-            {{
-              title
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" class="text-start">
-                <span class="sr-only">{{ words.chart.category }}</span>
-              </th>
-              <th v-for="column in table.columns" :key="column" scope="col" class="text-end">{{ column }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in table.rows" :key="row.label">
-              <th scope="row" class="text-start font-normal text-toned">{{ row.label }}</th>
-              <td v-for="(cell, index) in row.cells" :key="index" class="figure text-end">
-                <DrillLink v-if="cell.value !== null" kind="rows" :to="cell.to" :label="words.chart.openRows(row.label, table.columns[index] ?? '')" in-cell>
-                  {{ formatValue(cell.value) }}
-                </DrillLink>
-                <span v-else class="text-muted">–</span>
-              </td>
-            </tr>
-          </tbody>
-        </slot>
-      </FigureTable>
+      <template v-else-if="tableShown">
+        <FigureTable :id="tableId" data-testid="chart-table">
+          <slot name="table" :shown="shown">
+            <caption class="sr-only">
+              {{
+                title
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="text-start">
+                  <span class="sr-only">{{ words.chart.category }}</span>
+                </th>
+                <th v-for="column in table.columns" :key="column" scope="col" class="text-end">{{ column }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in table.rows.slice(0, shown)" :key="row.label">
+                <th scope="row" class="text-start font-normal text-toned">{{ row.label }}</th>
+                <td v-for="(cell, index) in row.cells" :key="index" class="figure text-end">
+                  <DrillLink v-if="cell.value !== null" kind="rows" :to="cell.to" :label="words.chart.openRows(row.label, table.columns[index] ?? '')" in-cell>
+                    {{ formatValue(cell.value) }}
+                  </DrillLink>
+                  <span v-else class="text-muted">–</span>
+                </td>
+              </tr>
+            </tbody>
+          </slot>
+        </FigureTable>
+        <ShowAllButton v-if="rowCount > FIRST_SHOWN" v-model:expanded="allRows" :total="rowCount" :controls="tableId" class="mt-2 px-2" />
+      </template>
       <ChartCanvas
         v-else
         class="transition-opacity duration-fade"

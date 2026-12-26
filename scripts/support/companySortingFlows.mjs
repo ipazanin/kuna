@@ -21,6 +21,7 @@ import {
   elementSays,
   fill,
   goTo,
+  growsWithPage,
   lookAtEditPage,
   openCard,
   openTab,
@@ -147,10 +148,12 @@ export function categoryFlowIn(language) {
     await page.waitForFunction(() => !document.querySelector('[data-testid="colour-swatch-picker"]'), { timeout: 5_000 })
     await pressSelector(page, press, '[data-testid="save-categories"]')
     await toast(page, said.saved)
-    await dismissToasts(page)
+    await growsWithPage(page, '[data-testid="categories-editor"]', '[data-testid="company-categories"]')
 
     const named = await rowNamed(page, '[data-testid="category-row"]', 'stationery')
     await setField(await fieldIn(named, said.columns.label), 'Paper and pens')
+    await saveInReach(page, shoot, 'with a label typed while the saved toast shows')
+    await dismissToasts(page)
     await chooseStartingWith(page, press, await classSelectIn(named), fragmentsAround(words.classes.representation(PLACEHOLDER))[0])
     const vat = await named.$('[data-testid="category-vat"]')
     const locked = await vat.evaluate((element) => ({ disabled: element.hasAttribute('disabled') || element.getAttribute('data-disabled') !== null, shown: element.textContent?.trim() ?? '' }))
@@ -540,15 +543,17 @@ async function toSortButtonShown(page, testId, shown) {
   await delay(200)
 }
 
-/** Fails when Categories to sort's list scrolls inside its own box instead of growing with the page and showing the rest behind Show all. */
-async function toSortListGrowsWithPage(page) {
-  const boxed = await page.$eval('[data-testid="categories-to-sort"] [data-testid="problem-list"]', (list) => {
-    const scrolls = (element) => element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)
-    const card = list.closest('[data-testid="categories-to-sort"]')
-    for (let element = list; element !== null && element !== card; element = element.parentElement) if (scrolls(element)) return element.scrollHeight - element.clientHeight
-    return 0
+/** Scrolls to the top of the categories table, shoots it, and fails unless its Save sits inside the window above the toasts. */
+async function saveInReach(page, shoot, when) {
+  await shootAt(page, shoot, '[data-testid="categories-frame"]', 'categories-save-in-reach', { block: 'start' })
+  const save = await page.$eval('[data-testid="save-categories"]', (button) => {
+    const box = button.getBoundingClientRect()
+    const toastRoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toast-room')) || 0
+    return { top: box.top, bottom: box.bottom, floor: window.innerHeight - toastRoom }
   })
-  if (boxed > 0) throw new Error(`Categories to sort's list scrolls inside its own box, ${boxed} px of it hidden`)
+  if (save.top < 0 || save.bottom > save.floor + 1) {
+    throw new Error(`${when}, Save sits at ${Math.round(save.top)} to ${Math.round(save.bottom)} px, outside the window above the toasts, which ends at ${Math.round(save.floor)} px`)
+  }
 }
 
 /** Presses Show all under the open lines of Categories to sort when they run past their first ten, so the line to act on shows. */
@@ -613,7 +618,7 @@ export function missingCategoryFlowIn(language) {
     const offer = '[data-testid="categories-to-sort"] [data-testid="add-missing-category"]'
     await openCard(page, press, 'categories-to-sort')
     await toSortButtonShown(page, 'add-missing-category', true)
-    await toSortListGrowsWithPage(page)
+    await growsWithPage(page, '[data-testid="problem-list"]', '[data-testid="categories-to-sort"]')
     await inspect?.('a missing starting category with Add and Dismiss')
     await shoot('missing-category-offered')
     await everyLineToSortShown(page, press)

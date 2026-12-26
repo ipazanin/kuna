@@ -241,10 +241,11 @@ const galleryChoice: ChartRangeChoice = {
         subtitle="A chart with no category axis brings its own table"
         :option="charts.valueMap"
         :height="300"
+        :table-rows="SAMPLE_HOLDINGS.length"
         @select="lastSelection = $event"
       >
         <template #legend><ChartLegend :entries="gainLegend" /></template>
-        <template #table>
+        <template #table="{ shown }">
           <caption class="sr-only">
             Value by holding
           </caption>
@@ -256,7 +257,7 @@ const galleryChoice: ChartRangeChoice = {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="holding in SAMPLE_HOLDINGS" :key="holding.name">
+            <tr v-for="holding in SAMPLE_HOLDINGS.slice(0, shown)" :key="holding.name">
               <th scope="row" class="text-start font-normal text-toned">{{ holding.name }}</th>
               <td class="text-end"><MoneyText :cents="holding.value" /></td>
               <td class="figure text-end">{{ formatPercent(holding.gain, 'always') }}</td>
