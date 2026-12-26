@@ -209,7 +209,8 @@ async function lineMarkedOnlyWhen(page, lines, index, marked) {
 /**
  * Invoices in a language: Record invoice opens the page that adds one, of two lines, with an amount of 0 on the blank second line
  * showing nothing wrong until Save, which says its problems under it alone and connects them to each of its controls by their own
- * ids. Add leads back to the list. The invoice's row opens its page, whose payments each open their bank row's page, and its Edit
+ * ids. Add leads back to the list. The invoice's row opens its page, whose payments each open their bank row's page and whose plan
+ * rows each open their row's page, the first of which names the invoice under Invoiced by. Its Edit
  * opens the edit page: change its due date and see both lines kept, change a line, each Save leading back to the invoice's page,
  * delete it from the edit page, which leads to the list, and Undo the delete. An address that names no invoice says so.
  */
@@ -259,6 +260,18 @@ export function invoiceFlowIn(language) {
     if (!client.includes('/company/client?client=northwind')) throw new Error(`the client of invoice 1-1-26 opens ${client}, not its page`)
     await inspect?.("an invoice's page")
     await shoot('invoice-page')
+    const planRows = await page.$$eval('[data-testid="invoice-plan-rows"] a[data-testid="invoice-plan-row-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (planRows.length === 0 || !planRows.every((target) => target.includes('/company/billing-row?row='))) {
+      throw new Error(`the plan rows of invoice 1-1-26 open ${planRows.join(', ') || 'nothing'}, not their pages`)
+    }
+    await pressSelector(page, press, '[data-testid="invoice-plan-rows"] a[data-testid="invoice-plan-row-open"]')
+    await page.waitForSelector('[data-testid="billing-row-page"] [data-testid="billing-row-invoices"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("invoice 1-1-26's first plan row opened no row page")
+    })
+    await elementSays(page, '[data-testid="billing-row-invoices"]', [words.billing.months.invoice('1-1-26')], 'the plan row invoice 1-1-26 billed does not name it under Invoiced by')
+    await page.goBack()
+    await page.waitForSelector('[data-testid="invoice-page"] [data-testid="invoice-plan-rows"]', { visible: true, timeout: 10_000 })
+    await delay(300)
     await pressSelector(page, press, '[data-testid="details-back"]')
     await page.waitForSelector('[data-testid="invoice-list"]', { visible: true, timeout: 10_000 })
     await delay(300)

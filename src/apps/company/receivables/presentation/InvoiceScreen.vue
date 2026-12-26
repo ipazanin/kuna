@@ -5,6 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { latestOf, today } from '../../../../shared/calendar/civilDate'
 import { dayLabel, dayRangeLabel } from '../../../../shared/calendar/dayLabel'
+import { chartTokens } from '../../../../shared/charts/chartTokens'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { capitalised } from '../../../../shared/text/capitalised'
 import AppCard from '../../../../shared/ui/AppCard.vue'
@@ -18,19 +19,23 @@ import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useBillingPlan } from '../../billingPlan/application/useBillingPlan'
+import { billedRowsOf } from '../../billingPlan/presentation/billingView'
 import { invoiceLinesOf } from '../../invoicing/domain/registerInvoice'
 import InvoiceRunDialog from '../../invoicing/presentation/InvoiceRunDialog.vue'
 import { INVOICES_LINK, clientLink } from '../../invoicing/presentation/invoicingLinks'
 import { useBookedWorkbook } from '../../transactions/application/useBookedWorkbook'
 import { useWorkbook } from '../../workbook/application/workbookStore'
+import { newestBookingOf } from '../../workbook/domain/workbook'
 import { receivablesOf } from '../domain/invoiceMatching'
 import { invoiceLineOf } from './invoiceLine'
 import { editInvoiceLink, invoiceIdNamed } from './invoiceLinks'
 import { words } from './words'
 
 /**
- * One invoice: what it is for and what is still owed on it, its client, dates and status, its lines with their total, and the
- * payments matched to it, each opening its bank row's page. Edit opens its edit page, and Re-export draws its PDF again.
+ * One invoice: what it is for and what is still owed on it, its client, dates and status, its lines with their total, the plan
+ * rows it billed, each opening its row's page, and the payments matched to it, each opening its bank row's page. Edit opens its
+ * edit page, and Re-export draws its PDF again.
  */
 const { state } = useWorkbook()
 const booked = useBookedWorkbook()
@@ -85,6 +90,13 @@ const payments = computed(() => {
   return [...line.payments.map((payment) => ({ ...payment, title: payment.date })), ...line.overpayments.map((payment) => ({ ...payment, title: words.list.overpaidOn(payment.date) }))]
 })
 
+const figures = useBillingPlan(() => newestBookingOf(state.workbook?.transactions ?? []) ?? today())
+const planRows = computed(() => {
+  const current = figures.value
+  const workbook = state.workbook
+  return current === null || workbook === null || id.value === null ? [] : billedRowsOf(current, workbook.clients, id.value, chartTokens())
+})
+
 const runOpen = ref(false)
 </script>
 
@@ -135,6 +147,16 @@ const runOpen = ref(false)
             </tr>
           </tfoot>
         </FigureTable>
+      </AppCard>
+      <AppCard v-if="planRows.length > 0" :title="words.page.planRows" :subtitle="words.page.planRowsSubtitle" data-testid="invoice-plan-rows">
+        <ul class="row-list near-figures flex flex-col pb-2">
+          <li v-for="{ row, billed } in planRows" :key="row.id" class="border-t border-default first:border-t-0">
+            <ListRow :to="row.to" :title="row.item" :caption="dayLabel(row.date)" data-testid="invoice-plan-row-open">
+              <template #lead><span class="swatch swatch-bar" :style="{ '--swatch': row.colour }" aria-hidden="true" /></template>
+              <template #amount><MoneyText :cents="billed" /></template>
+            </ListRow>
+          </li>
+        </ul>
       </AppCard>
       <AppCard :title="words.page.payments" :subtitle="words.page.paymentsSubtitle" data-testid="invoice-payments">
         <EmptyState v-if="payments.length === 0" line :title="words.page.noPayments" />

@@ -6,7 +6,7 @@ import { expectedInvoices } from '../src/apps/company/billingPlan/domain/expecte
 import { itemStatistics } from '../src/apps/company/billingPlan/domain/itemStatistics'
 import { plannedAgainstInvoiced } from '../src/apps/company/billingPlan/domain/plannedAgainstInvoiced'
 import { billingRowLink } from '../src/apps/company/billingPlan/presentation/billingRowLinks'
-import { billingRowView, billingView } from '../src/apps/company/billingPlan/presentation/billingView'
+import { billedRowsOf, billingRowView, billingView } from '../src/apps/company/billingPlan/presentation/billingView'
 import { invoiceLink } from '../src/apps/company/receivables/presentation/invoiceLinks'
 import { chartTokens } from '../src/shared/charts/chartTokens'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
@@ -82,5 +82,35 @@ describe('billingRowView', () => {
     const plan = [planRow('Monthly Fee', '2026-01-31', 5000)]
 
     expect(billingRowView(figuresOf(plan, []), [], recordIdOf(BILLING_RECORDS, 'no-such-row'), chartTokens())).toBeNull()
+  })
+})
+
+describe('billedRowsOf', () => {
+  it('lists the rows whose Invoiced by names the invoice, oldest first, with what it billed of each', () => {
+    const december = planRow('Monthly Fee', '2025-12-31', 5000, 'north', 'December fee')
+    const january = planRow('Monthly Fee', '2026-01-31', 5000, 'north', 'January fee')
+    const february = planRow('Monthly Fee', '2026-02-28', 5000, 'north', 'February fee')
+    const earlier = invoiceOf('12-1-25', 3000, '2025-12-15')
+    // 1-1-26 first fills what is left of December, 2,000, then 5,000 of January, and its last 1,000 reaches February ahead.
+    const invoice = invoiceOf('1-1-26', 8000, '2026-01-10')
+    const plan = [december, january, february, planRow('Monthly Fee', '2026-03-31', 5000, 'north', 'March fee')]
+    const figures = figuresOf(plan, [earlier, invoice])
+
+    const billed = billedRowsOf(figures, [], invoice.id, chartTokens())
+
+    expect(billed.map(({ row, billed: amount }) => [row.description, amount, row.to])).toEqual([
+      ['December fee', 200000, billingRowLink(december)],
+      ['January fee', 500000, billingRowLink(january)],
+      ['February fee', 100000, billingRowLink(february)],
+    ])
+    for (const { row } of billed) {
+      expect(billingRowView(figures, [], row.id, chartTokens())?.invoices.map((share) => share.number)).toContain('1-1-26')
+    }
+  })
+
+  it('lists no row for an invoice billed wholly above the plan', () => {
+    const invoice = invoiceOf('5-1-26', 700, '2026-05-20', 'lumen')
+
+    expect(billedRowsOf(figuresOf([planRow('Monthly Fee', '2026-05-31', 5000, 'north')], [invoice]), [], invoice.id, chartTokens())).toEqual([])
   })
 })

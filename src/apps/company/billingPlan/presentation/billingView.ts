@@ -127,6 +127,21 @@ export function billingRowView(figures: BillingPlanFigures, clients: readonly Cl
   return matched === undefined ? null : rowLines(figures, clients, tokens)(matched)
 }
 
+/** A plan row an invoice billed, with what that invoice billed of it. */
+export interface BilledPlanRow {
+  readonly row: BillingRowLine
+  readonly billed: Money
+}
+
+/** The plan rows an invoice billed, oldest first, from the same pairing that lists the invoice under each row's Invoiced by. */
+export function billedRowsOf(figures: BillingPlanFigures, clients: readonly Client[], invoiceId: RecordId, tokens: ChartTokens): BilledPlanRow[] {
+  const rowLine = rowLines(figures, clients, tokens)
+  return matchedRowsOf(figures)
+    .map((matched) => ({ matched, shares: matched.invoices.filter((share) => share.invoice.id === invoiceId) }))
+    .filter(({ shares }) => shares.length > 0)
+    .map(({ matched, shares }) => ({ row: rowLine(matched), billed: sumMoney(shares.map((share) => share.amount)) }))
+}
+
 /** What the Plan tab of Invoicing shows for one year. */
 export function billingView(figures: BillingPlanFigures, register: { readonly clients: readonly Client[]; readonly invoices: readonly Invoice[] }, year: number, tokens: ChartTokens) {
   const { clients, invoices } = register
