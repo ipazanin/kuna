@@ -1,6 +1,6 @@
 /**
  * Flows that run in more than one app or on the gallery's shared components: an app's first run and the colour picker,
- * invalid field, row focus, dialog and optional select specimens. `press` clicks or taps an element handle, and `shoot` takes a screenshot
+ * invalid field, row focus, dialog, optional select and Show fewer specimens. `press` clicks or taps an element handle, and `shoot` takes a screenshot
  * under a name. A failure throws with what was missing.
  */
 
@@ -274,5 +274,36 @@ export function optionalSelectFlow() {
     const focused = await page.evaluate((selector) => document.activeElement === document.querySelector(selector), trigger)
     if (!focused) throw new Error('the focus left the field once Not set was picked by the keyboard')
     await loadingShowsSpinner(page, '[data-testid="gallery-optional-saving"]')
+  }
+}
+
+/**
+ * Presses Show fewer on the expanded ShowAllButton under `button` with it in the middle of the window, and fails when the
+ * button then sits more than 2 px from where it was on screen.
+ */
+export async function showFewerKeepsItsPlace(page, press, button, what) {
+  const handle = await page.waitForSelector(`${button}[aria-expanded="true"]`, { visible: true, timeout: 5_000 }).catch(() => {
+    throw new Error(`${what} shows no Show fewer`)
+  })
+  await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
+  const before = await handle.evaluate((element) => element.getBoundingClientRect().top)
+  await press(handle)
+  await page.waitForSelector(`${button}[aria-expanded="false"]`, { timeout: 5_000 })
+  await delay(300)
+  const after = await page.$eval(button, (element) => element.getBoundingClientRect().top)
+  if (Math.abs(after - before) > 2) throw new Error(`Show fewer under ${what} moved its button ${Math.round(after - before)} px on screen, from ${Math.round(before)} to ${Math.round(after)}`)
+}
+
+/** On the gallery: Show fewer under the ShowAllButton specimen's list and under the ClampedText specimen's first text keeps its button where it was on screen. */
+export async function showFewerFlow(page, { press, shoot }) {
+  for (const [card, what] of [
+    ['gallery-show-all', "the ShowAllButton specimen's list"],
+    ['gallery-clamped-text', "the ClampedText specimen's first text"],
+  ]) {
+    const button = `[data-testid="${card}"] [data-testid="show-all"]`
+    await pressSelector(page, press, button)
+    await showFewerKeepsItsPlace(page, press, button, what)
+    await shoot(`show-fewer-${card.replace('gallery-', '')}`)
   }
 }

@@ -8,6 +8,7 @@ import { writeJpegWithPlace } from './importSampleFiles.mjs'
 import { linkedAccountEnding } from '../../src/apps/spending/bankSync/domain/bankAccountSetup.ts'
 import { UNKNOWN_IBAN } from '../../src/shared/bank-sync/infrastructure/fake/fakeBankSync.ts'
 import { delay, pressSelector } from './pressing.mjs'
+import { showFewerKeepsItsPlace } from './sharedFlows.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
 import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import {
@@ -630,6 +631,7 @@ export function spendingBankSyncFlowIn(language) {
  * On Settings, Bank sync with OTP banka and Revolut linked while Enable Banking lists no Revolut: Link a bank offers no Revolut,
  * and once it has the list, Revolut's link says the list no longer has it and offers Remove in place of Link again, while OTP banka's still
  * offers Link again. Remove asks first, and once confirmed takes Revolut's row away, leaves OTP banka's and offers no Undo.
+ * The bank's fields then show their first lines, Show all shows every line Copy copies, and Show fewer keeps its button where it was on screen.
  */
 export function spendingBankSyncNotListedFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -701,6 +703,7 @@ export function spendingBankSyncNotListedFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-bank-fields-text"] [data-testid="show-all"]')
     const allLines = await page.$eval('[data-testid="spending-bank-fields-text"] pre', (text) => text.textContent.split('\n').length)
     if (allLines !== copiedLines) throw new Error(`Show all shows ${allLines} of the ${copiedLines} lines Copy copies`)
+    await showFewerKeepsItsPlace(page, press, '[data-testid="spending-bank-fields-text"] [data-testid="show-all"]', "the bank's fields")
   }
 }
 

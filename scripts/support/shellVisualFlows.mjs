@@ -5,7 +5,7 @@
 import { en as homeEnglish, hr as homeCroatian } from '../../src/shell/home/words.ts'
 import { en as kunaSettingsEnglish, hr as kunaSettingsCroatian } from '../../src/shell/settings/words.ts'
 import { mailPlanSpecimenFlow } from './companyBooksFlows.mjs'
-import { colourPickerSpecimenFlow, dialogRoomFlow, invalidFieldFocusFlow, optionalSelectFlow, rowFocusFlow } from './sharedFlows.mjs'
+import { colourPickerSpecimenFlow, dialogRoomFlow, invalidFieldFocusFlow, optionalSelectFlow, rowFocusFlow, showFewerFlow } from './sharedFlows.mjs'
 import {
   assistKeyRefusedFlowIn,
   assistProviderSwitchFlowIn,
@@ -51,6 +51,7 @@ import { DESIGN_REVIEW_VIEWPORTS, EVERY_VIEWPORT, MENU_VIEWPORTS } from './visua
 export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
   return [
     { name: 'optional-select', hash: '#/gallery', title: 'Gallery', run: optionalSelectFlow(), viewports: DESIGN_REVIEW_VIEWPORTS },
+    { name: 'show-fewer', hash: '#/gallery', title: 'Gallery', run: showFewerFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     // The gallery is in English alone, so the chat's Croatian twins open the chat on the Croatian home. The tag has none until a screen tags an element.
     { name: 'chat-tag', hash: '#/gallery', title: 'Gallery', run: chatTagFlowIn('en'), viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'chat-attach-photo', hash: '#/gallery', title: 'Gallery', run: chatAttachFlow('photo', CHAT_ATTACHMENT_SAMPLES), modes: ['drive'], viewports: DESIGN_REVIEW_VIEWPORTS },

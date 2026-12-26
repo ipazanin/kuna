@@ -35,6 +35,7 @@
  * no label may be cut to under half its width with no ellipsis, and no placeholder may be cut short, other than what `support/textOverlap.mjs` allows by name.
  * Nor may any text be cut short outside `CutText`, which shows the full text, other than what `CUT_TEXT_ALLOWED` there lists with its reason.
  * The gallery's cut text shows its full text only while cut, on hover and on keyboard focus, and the sidebar shows a long company name cut, with room above the first page and the full name on hover.
+ * Show fewer under the gallery's ShowAllButton and ClampedText keeps its button where it was on screen.
  * The gallery's empty state draws a dashed border and its error state a border in the error colour, with no ring over either.
  * Transactions grouped by month, by category and by counterparty wraps each group's name below 640 px and draws a group heading's focus ring inside it.
  * The gallery's menu link, its ListRows that are a button, open by their words, open a page or are being picked, and a loan plan's year row each draw their focus ring inside their edge.

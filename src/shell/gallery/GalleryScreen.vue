@@ -517,7 +517,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
             <SearchField v-model="gallerySearchFilled" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
           </div>
         </AppCard>
-        <AppCard title="ShowAllButton" subtitle="A long list shows its first ten entries." class="@max-8xl:basis-full">
+        <AppCard title="ShowAllButton" subtitle="A long list shows its first ten entries." class="@max-8xl:basis-full" data-testid="gallery-show-all">
           <ul class="flex flex-col px-4 sm:px-5">
             <li v-for="payee in shownPayees" :key="payee.name" class="flex justify-between border-b border-default py-2 type-body first:pt-0 last:border-b-0">
               {{ payee.name }}<MoneyText :cents="payee.cents" sign="magnitude" />
