@@ -2502,6 +2502,36 @@ export function clientEditPageFlowIn(language) {
 }
 
 /**
+ * An opened plan month on Invoicing, Plan ends its heading's chevron where its rows' arrows end, and every amount of its plan rows
+ * and of its invoices above the plan at one edge, so a card that runs across the page has one right edge.
+ */
+export function billingMonthEdgesFlowIn(language) {
+  const month = '#billing-month-2026-05'
+  return async (page, { shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    for (const row of ['billing-month-row', 'billing-without-plan-row']) {
+      await page.waitForSelector(`${month} [data-testid="${row}"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`the opened May shows no ${row}, so it has no plan row and invoice above the plan to line up`)
+      })
+    }
+    const edges = await page.$eval(month, (opened) => {
+      const right = (element) => element.getBoundingClientRect().right
+      return {
+        chevron: right(opened.querySelector('[data-testid="billing-month-toggle"] .chevron')),
+        arrows: [...opened.querySelectorAll('[data-testid="billing-month-row"] [data-row-arrow], [data-testid="billing-without-plan-row"] [data-row-arrow]')].map(right),
+        amounts: [...opened.querySelectorAll('.list-row-amount > :first-child')].map(right),
+      }
+    })
+    const apart = edges.arrows.filter((arrow) => Math.abs(arrow - edges.chevron) > 1)
+    if (apart.length > 0) throw new Error(`the opened May's chevron ends at ${edges.chevron.toFixed(1)} px, its rows' arrows at ${apart.map((arrow) => arrow.toFixed(1)).join(', ')} px`)
+    if (Math.max(...edges.amounts) - Math.min(...edges.amounts) > 1)
+      throw new Error(`the opened May's amounts end at ${edges.amounts.map((amount) => amount.toFixed(1)).join(', ')} px, not at one edge`)
+    await inspect?.('an opened plan month')
+    await shootAt(page, shoot, month, 'billing-month-edges', { block: 'start' })
+  }
+}
+
+/**
  * A plan row's page and its edit page. An address that names no row says so. On Invoicing, Plan the September fee's row opens
  * its page, whose client links the client's page and whose invoices each link their invoice. Its Edit opens the edit page, where
  * a new client is saved with a toast that names the new client, the row's page then links that client, and Undo puts the row

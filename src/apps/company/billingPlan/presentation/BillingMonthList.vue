@@ -128,6 +128,7 @@ function toggle(month: MonthKey): void {
   border-top: 1px solid var(--border-default);
 }
 
+/* The month's rows are a near-figures list, so its chevron ends where their arrows do, while the whole line still toggles. */
 .month-toggle {
   display: grid;
   width: 100%;
@@ -136,7 +137,7 @@ function toggle(month: MonthKey): void {
   grid-template-areas: 'label figures status chevron';
   align-items: center;
   column-gap: 0.75rem;
-  padding: 0.5rem 0;
+  padding: 0.5rem max(0px, 100% - var(--near-figures-arrow-reach)) 0.5rem 0;
   border-radius: var(--radius-control);
   text-align: start;
 }
@@ -179,6 +180,7 @@ function toggle(month: MonthKey): void {
 }
 
 .callout {
+  max-inline-size: var(--near-figures-reach);
   display: flex;
   align-items: flex-start;
   gap: 0.375rem;

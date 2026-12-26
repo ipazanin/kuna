@@ -794,23 +794,29 @@ section + section > .group-row:not(tr) {
  * amount. A row that is a link as a whole and has no amount keeps its arrow at the card's edge. A row whose words start past a lead,
  * a category's dot or the gutter of a nested row, takes the lead's 1.375rem off, so its amount ends where a plain row's does. A nested
  * row with a dot of its own starts twice as far in, which only Company's phone cards show, outside any near-figures list. Details on a
- * line of their own under a row's control end where its amount does.
+ * line of their own under a row's control end where its amount does. A heading that opens such a list ends its controls at the arrow's
+ * reach, the amount's reach plus ListRow's 0.75rem gap and 1rem arrow.
  */
+:root {
+  --near-figures-reach: 40rem;
+  --near-figures-arrow-reach: calc(var(--near-figures-reach) + 1.75rem);
+}
+
 .near-figures .list-row-lines {
   flex: 0 1 auto;
-  inline-size: 40rem;
+  inline-size: var(--near-figures-reach);
 }
 
 .near-figures .list-row-lines[data-past-lead] {
-  inline-size: calc(40rem - 1.375rem);
+  inline-size: calc(var(--near-figures-reach) - 1.375rem);
 }
 
 .near-figures .list-row-below {
-  max-inline-size: 40rem;
+  max-inline-size: var(--near-figures-reach);
 }
 
 .near-figures .list-row-below[data-past-lead] {
-  max-inline-size: calc(40rem - 1.375rem);
+  max-inline-size: calc(var(--near-figures-reach) - 1.375rem);
 }
 
 .near-figures .list-row-frame {
