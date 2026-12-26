@@ -2,7 +2,6 @@
   "styleBlocks": [
     "src/apps/company/billingPlan/presentation/BillingMonthList.vue",
     "src/apps/company/billingPlan/presentation/BillingPlanPanel.vue",
-    "src/apps/company/billingPlan/presentation/FillYearDialog.vue",
     "src/apps/company/categories/presentation/CategoriesEditor.vue",
     "src/apps/company/data-source/presentation/DataSourceChoices.vue",
     "src/apps/company/filters/presentation/FilterBar.vue",

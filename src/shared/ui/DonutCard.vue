@@ -149,7 +149,7 @@ function onSliceClick(event: { dataIndex?: number }): void {
           <p class="sr-only">{{ totalLabel }}: {{ total }}</p>
           <ul class="flex flex-col" data-testid="donut-legend">
             <li v-for="part in parts" :key="part.key" class="legend-row">
-              <span class="swatch" :style="{ background: `var(${part.colour})` }" aria-hidden="true" />
+              <span class="swatch swatch-bar" :style="{ '--swatch': `var(${part.colour})` }" aria-hidden="true" />
               <DrillLink kind="rows" :to="part.to" :label="words.donut.open(part.label, formatValue(part.value), part.opens ?? opens)" class="min-w-0 text-toned">
                 {{ part.label }}
               </DrillLink>
@@ -249,12 +249,6 @@ function onSliceClick(event: { dataIndex?: number }): void {
 
 .legend-row:last-child {
   border-bottom: 0;
-}
-
-.swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
 }
 
 /* A phone sets the ring above the chart beside it and its list, which then take the card's whole width. */

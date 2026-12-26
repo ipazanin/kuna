@@ -202,7 +202,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
                 <p v-if="view.items.length === 0" class="py-2 type-aside">{{ words.panel.noRowsInYear(year) }}</p>
                 <ul v-else class="flex flex-col pb-2">
                   <li v-for="entry in view.items" :key="entry.item" class="item-line">
-                    <span class="swatch" :style="{ background: entry.colour }" aria-hidden="true" />
+                    <span class="swatch swatch-bar [grid-area:swatch]" :style="{ '--swatch': entry.colour }" aria-hidden="true" />
                     <CutText class="min-w-0 type-body">{{ entry.item }}</CutText>
                     <span class="figure type-caption">{{ formatPercent(entry.share) }}</span>
                     <MoneyText :cents="entry.amount" class="type-row-title" />
@@ -317,7 +317,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
 
 .item-line {
   display: grid;
-  grid-template-columns: 0.625rem minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
     'swatch name share amount'
     '. bar bar bar';
@@ -325,13 +325,6 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
   column-gap: 0.625rem;
   row-gap: 0.25rem;
   padding: 0.375rem 0;
-}
-
-.item-line .swatch {
-  grid-area: swatch;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 2px;
 }
 
 .item-line .share-bar {

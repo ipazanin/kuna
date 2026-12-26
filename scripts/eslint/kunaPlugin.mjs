@@ -1202,6 +1202,22 @@ export const kunaPlugin = {
         return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
       },
     },
+    'swatch-style': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const visitors = {
+          "VElement[name='style'] > VText"(node) {
+            if (/\.swatch\b/.test(node.value)) {
+              context.report({
+                node,
+                message: 'A colour key beside a name is a swatch span with a swatch-* mark from app.css and its colour in --swatch. A style block never draws its own swatch.',
+              })
+            }
+          },
+        }
+        return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
+      },
+    },
     'search-fields': refusedSyntax(
       [
         "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=false][key.name='icon'][value.value='i-lucide-search']",

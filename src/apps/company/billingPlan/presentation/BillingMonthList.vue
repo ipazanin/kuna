@@ -69,7 +69,7 @@ function toggle(month: MonthKey): void {
         <ul v-if="month.rows.length > 0" class="near-figures flex flex-col">
           <li v-for="row in month.rows" :key="row.id">
             <ListRow :to="row.to" :title="row.item" :caption="showClient ? `${shortDayLabel(row.date)}, ${row.clientName}` : shortDayLabel(row.date)" flush data-testid="billing-month-row">
-              <template #lead><span class="size-2.5 rounded-xs" :style="{ background: row.colour }" /></template>
+              <template #lead><span class="swatch swatch-bar" :style="{ '--swatch': row.colour }" aria-hidden="true" /></template>
               <template #amount><MoneyText :cents="row.amount" /></template>
               <template v-if="row.description || row.invoices.length > 0 || row.open > 0" #details>
                 <CutText v-if="row.description" class="type-caption">{{ row.description }}</CutText>
@@ -94,7 +94,7 @@ function toggle(month: MonthKey): void {
           </p>
           <ul class="flex flex-col">
             <li v-for="line in month.withoutPlanLines" :key="line.key" class="plan-line">
-              <span class="swatch hollow" aria-hidden="true" />
+              <span class="swatch swatch-outline mt-1.25" style="--swatch: var(--tone-warning)" aria-hidden="true" />
               <span class="min-w-0">
                 <CutText class="block type-body">{{ words.months.invoice(line.number) }}</CutText>
                 <span class="figure block type-caption">{{ words.months.issued(shortDayLabel(line.issued), line.clientName) }}</span>
@@ -191,17 +191,6 @@ function toggle(month: MonthKey): void {
   align-items: start;
   column-gap: 0.625rem;
   padding: 0.375rem 0;
-}
-
-.swatch {
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-top: 0.3125rem;
-  border-radius: 2px;
-}
-
-.swatch.hollow {
-  box-shadow: inset 0 0 0 1.5px var(--tone-warning);
 }
 
 .share {

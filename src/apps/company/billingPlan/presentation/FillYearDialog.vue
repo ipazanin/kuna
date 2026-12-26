@@ -67,8 +67,13 @@ async function write(): Promise<void> {
       <template v-else>
         <p class="type-body">{{ plural(words.fill.rowsFor(rows.length, clientName), rows.length) }} <MoneyText :cents="total" />{{ words.fill.inAll }}</p>
         <ul class="flex flex-col">
-          <li v-for="row in rows" :key="keyOf(row)" class="fill-row" data-testid="fill-row">
-            <span class="swatch" :style="{ background: colours.get(row.item) ?? 'var(--chart-deemphasis)' }" aria-hidden="true" />
+          <li
+            v-for="row in rows"
+            :key="keyOf(row)"
+            class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 border-t border-default py-2 first:border-t-0"
+            data-testid="fill-row"
+          >
+            <span class="swatch swatch-bar" :style="{ '--swatch': colours.get(row.item) ?? 'var(--chart-deemphasis)' }" aria-hidden="true" />
             <span class="min-w-0">
               <CutText class="block type-row-title">{{ row.item }}</CutText>
               <span class="figure block type-caption">{{ dayLabel(row.date) }}</span>
@@ -77,7 +82,7 @@ async function write(): Promise<void> {
             <UInput
               :model-value="descriptionOf(row)"
               size="sm"
-              class="fill-description"
+              class="col-span-2 col-start-2"
               :placeholder="words.fill.descriptionPlaceholder"
               :aria-label="words.fill.descriptionOf(row.item, dayLabel(row.date))"
               data-testid="fill-description"
@@ -100,28 +105,3 @@ async function write(): Promise<void> {
     </template>
   </AppDialog>
 </template>
-
-<style scoped>
-.fill-row {
-  display: grid;
-  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.625rem;
-  row-gap: 0.375rem;
-  padding: 0.5rem 0;
-}
-
-.fill-description {
-  grid-column: 2 / -1;
-}
-
-.fill-row + .fill-row {
-  border-top: 1px solid var(--border-default);
-}
-
-.swatch {
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 2px;
-}
-</style>

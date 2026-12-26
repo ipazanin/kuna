@@ -88,7 +88,7 @@ function takeOffered(): void {
 <template>
   <UPopover :content="{ align: 'start', collisionPadding: 12 }">
     <UButton color="neutral" variant="outline" size="sm" square :aria-label="`${title}: ${picked.name}`" :title="picked.name" data-testid="colour-swatch-button">
-      <span class="swatch size-4" :style="{ background: `var(${picked.token})` }" aria-hidden="true" />
+      <span class="colour-choice size-4 shrink-0" :style="{ background: `var(${picked.token})` }" aria-hidden="true" />
     </UButton>
     <template #content>
       <div class="flex max-h-(--reka-popover-content-available-height) w-[17.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-y-auto p-3" data-testid="colour-swatch-picker">
@@ -112,7 +112,7 @@ function takeOffered(): void {
           @update:model-value="chosen = $event === BLANK ? '' : String($event)"
         >
           <template #label="{ item }">
-            <span class="swatch shrink-0" :class="item.value === BLANK ? 'size-6' : 'size-full'" :style="{ background: `var(${item.token})` }" data-testid="colour-swatch">
+            <span class="colour-choice shrink-0" :class="item.value === BLANK ? 'size-6' : 'size-full'" :style="{ background: `var(${item.token})` }" data-testid="colour-swatch">
               <UIcon v-if="item.value === picked.value" name="i-lucide-check" class="size-4 text-on-fill" />
             </span>
             <span :class="item.value === BLANK ? '' : 'sr-only'">{{ item.name }}</span>
@@ -141,7 +141,7 @@ function takeOffered(): void {
             @update:model-value="tryOwn(String($event))"
           >
             <template #leading>
-              <span class="swatch size-4" :style="{ background: isHexColour(draft) ? draft : 'transparent' }" aria-hidden="true" />
+              <span class="colour-choice size-4 shrink-0" :style="{ background: isHexColour(draft) ? draft : 'transparent' }" aria-hidden="true" />
             </template>
           </UInput>
           <div v-if="offered !== null" class="flex flex-col gap-1.5" data-testid="colour-swatch-refused">
@@ -156,7 +156,7 @@ function takeOffered(): void {
               @click="takeOffered"
             >
               <template #leading>
-                <span class="swatch size-4" :style="{ background: `var(${offeredToken})` }" aria-hidden="true" />
+                <span class="colour-choice size-4 shrink-0" :style="{ background: `var(${offeredToken})` }" aria-hidden="true" />
               </template>
             </UButton>
           </div>
@@ -169,7 +169,7 @@ function takeOffered(): void {
 </template>
 
 <style scoped>
-.swatch {
+.colour-choice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
