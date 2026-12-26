@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
-import USelect from '@nuxt/ui/components/Select.vue'
 
 import { parseCivilDate, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -18,14 +18,16 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { addsForField, holdPage, takeHeldPage } from '../../../../shared/ui/heldPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { newInvoiceDates } from '../../invoicing/domain/invoiceDates'
 import { lineProblems, linesTotal } from '../../invoicing/domain/invoiceLine'
 import { registerItemOf } from '../../invoicing/domain/invoiceLines'
 import { invoiceLinesOf } from '../../invoicing/domain/registerInvoice'
+import ClientField from '../../invoicing/presentation/ClientField.vue'
 import InvoiceLinesEditor from '../../invoicing/presentation/InvoiceLinesEditor.vue'
-import { INVOICES_LINK } from '../../invoicing/presentation/invoicingLinks'
+import { COMPANY_CLIENT_NEW_ROUTE, INVOICES_LINK, newClientLink } from '../../invoicing/presentation/invoicingLinks'
 import { blankLine, draftOf, linesOf } from '../../invoicing/presentation/lineDrafts'
 import type { LineDraft } from '../../invoicing/presentation/lineDrafts'
 import { useBookedWorkbook } from '../../transactions/application/useBookedWorkbook'
@@ -47,7 +49,8 @@ import { words } from './words'
 /**
  * Adds an invoice made elsewhere, or edits the one `?invoice=` names: its number, client, lines, dates and the payments that pay
  * it, saved in one write with Undo. Only the cells changed are written. A `?payment=` from Place starts the form with that
- * payment ticked under Paid by, and on the add page with its client from `?client=` and one line of the payment's amount.
+ * payment ticked under Paid by, and on the add page with its client from `?client=` and one line of the payment's amount. New
+ * client opens the page that adds one, which picks the new client here on the way back with nothing typed lost.
  */
 const store = useWorkbook()
 const { state } = store
@@ -139,6 +142,21 @@ const { form, opened, leaving, changed, pageState } = useEditPageForm({
   adding: () => adding.value,
   named: () => stored.value,
   fill: formOfInvoice,
+  kept: () => takeHeldPage<InvoiceForm>(route.fullPath),
+})
+
+const keepsTyped = (to: RouteLocationNormalized): boolean => addsForField(to, [COMPANY_CLIENT_NEW_ROUTE], ['client'])
+
+onBeforeRouteLeave((to) => {
+  if (keepsTyped(to) && form.value !== null && opened.value !== null)
+    holdPage({
+      page: route.fullPath,
+      label: words.page.backToInvoice,
+      form: { fields: { ...form.value.fields }, lines: [...form.value.lines], paidBy: [...form.value.paidBy] },
+      opened: opened.value,
+      fields: ['client'],
+      picked: (typed, _field, slug) => ({ ...typed, fields: { ...typed.fields, client: slug } }),
+    })
 })
 watch(opened, (filled) => (heldPaidBy.value = filled === null ? [] : heldKeysFor(filled.fields.client)), { immediate: true })
 const number = computed(() => stored.value?.record.number ?? '')
@@ -268,6 +286,7 @@ async function remove(): Promise<void> {
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="invoice"
+    :keeps-typed="keepsTyped"
     class="max-w-measure"
     data-testid="invoice-edit-page"
     @save="save"
@@ -276,9 +295,16 @@ async function remove(): Promise<void> {
       <UFormField :label="words.form.number" :error="(tried && errors.number) || false" :help="adding && latest !== null ? words.form.numberNewest(latest.number) : words.form.numberOnce">
         <UInput v-model="form.fields.number" class="w-full" data-testid="invoice-number" />
       </UFormField>
-      <UFormField :label="words.form.client" :error="(tried && errors.client) || false" :help="words.form.clientHelp">
-        <USelect v-model="form.fields.client" :items="clientItems" :placeholder="words.form.clientPlaceholder" class="w-full" data-testid="invoice-client" />
-      </UFormField>
+      <ClientField
+        v-model="form.fields.client"
+        :label="words.form.client"
+        :error="(tried && errors.client) || false"
+        :help="words.form.clientHelp"
+        :items="clientItems"
+        :placeholder="words.form.clientPlaceholder"
+        :new-client="newClientLink('client')"
+        test-id="invoice-client"
+      />
       <InvoiceLinesEditor v-model:lines="form.lines" :total="total" :client="form.fields.client" :disabled="writes.refused.value" :problems="tried ? linesProblems : []" class="sm:col-span-2" />
       <UFormField :label="words.form.issued" :error="(tried && errors.issued) || false" :help="words.form.issuedHelp">
         <DayField v-model="form.fields.issued" class="w-full" data-testid="invoice-issued" />

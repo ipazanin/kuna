@@ -15,6 +15,7 @@ import { capitalised } from '../../../../shared/text/capitalised'
 import { ibanListOf } from '../../../../shared/text/iban'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { pickedFor, pickForHeldPage, useHeldPage } from '../../../../shared/ui/heldPage'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
@@ -42,7 +43,8 @@ import { words } from './words'
  * Adds a client, or edits the one `?client=` names by its short name: every field of it, its invoice lines among them, saved in
  * one write with Undo. It starts from the client's stored fields, so a field it does not show is kept, and it refuses what the
  * clients grid refuses. Stored lines the reader doubts block Save only once they are changed, so an IBAN can be fixed without them.
- * Delete shows only while nothing names the client, and the reason in its place otherwise.
+ * Delete shows only while nothing names the client, and the reason in its place otherwise. Added for the client field of a plan row's
+ * or an invoice's page, Save goes back to that page with the client picked.
  */
 const store = useWorkbook()
 const { state } = store
@@ -63,6 +65,12 @@ interface ClientForm {
 const adding = computed(() => route.path === COMPANY_CLIENT_NEW_ROUTE)
 const slug = computed(() => clientSlugNamed(route.query.client) ?? '')
 const stored = computed((): ReadRecord<ClientRecord> | null => (adding.value ? null : (state.records?.clients.records.find((candidate) => candidate.record.slug === slug.value) ?? null)))
+const heldPage = useHeldPage()
+/** The page held while this one adds a client for its field, which Save picks the client into and Save, Cancel and Back return to. */
+const heldFor = computed(() => {
+  const field = adding.value ? pickedFor(route.query) : null
+  return field === null || heldPage === null ? null : { ...heldPage, field }
+})
 
 function formOf(record: ReadRecord<ClientRecord> | null): ClientForm {
   const client = record?.record
@@ -91,9 +99,10 @@ const { form, opened, leaving, changed, pageState } = useEditPageForm({
   fill: formOf,
 })
 
-const back = computed(() =>
-  adding.value || stored.value === null ? { to: CLIENTS_LINK, label: words.clientPage.allClients } : { to: clientLink(slug.value), label: stored.value.record.name || slug.value },
-)
+const back = computed(() => {
+  if (heldFor.value !== null) return { to: heldFor.value.page, label: heldFor.value.label }
+  return adding.value || stored.value === null ? { to: CLIENTS_LINK, label: words.clientPage.allClients } : { to: clientLink(slug.value), label: stored.value.record.name || slug.value }
+})
 const missing = { title: words.clientPage.client, line: words.clientPage.missing, description: words.clientPage.missingHelp, icon: 'i-lucide-user-x' }
 const title = computed(() => (adding.value ? words.clientPage.addTitle : words.clientPage.editTitle))
 const description = computed(() => (adding.value || stored.value === null ? '' : stored.value.record.name || slug.value))
@@ -178,7 +187,11 @@ async function save(): Promise<void> {
   )
   if (!written) return
   leaving.value = true
-  if (adding.value) page.value?.leave(CLIENTS_LINK)
+  const held = heldFor.value
+  if (held !== null) {
+    pickForHeldPage(held.field, after.slug)
+    page.value?.leave(held.page)
+  } else if (adding.value) page.value?.leave(CLIENTS_LINK)
   // A new short name leaves the page the person came from naming no client, so the renamed client's page takes its place.
   else if (after.slug !== slug.value) page.value?.leaveTo(clientLink(after.slug))
   else page.value?.leave(clientLink(after.slug))

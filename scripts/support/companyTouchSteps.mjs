@@ -853,6 +853,36 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(rows(), (count) => count === before, 'Undo did not bring the row back')
   })
 
+  step('billing-row-new-client', '#/company/invoicing', async () => {
+    await openFreshBrowser(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
+    await page.waitForSelector('[data-testid="billing-rows"]')
+    await page.tap('[data-testid="billing-add"]')
+    await page.waitForSelector('[data-testid="billing-row-form"]')
+    await delay(300)
+    await page.type('[data-testid="billing-row-amount"]', '640.00')
+    const amount = () => page.$eval('[data-testid="billing-row-amount"]', (input) => input.value)
+    const typed = await amount()
+    await page.tap('[data-testid="billing-row-client-new"]')
+    await page.waitForSelector('[data-testid="client-form"] [data-testid="client-client"]', { visible: true, timeout: 10_000 })
+    await expect(
+      page.evaluate(() => document.querySelector('[data-testid="edit-page-leave"]') === null),
+      (none) => none,
+      'New client asks before it leaves the plan row, though the row is held',
+    )
+    await delay(300)
+    await inspect(page, `${width}px add a client for a plan row`)
+    await shoot('billing-row-new-client')
+    await page.type('[data-testid="client-client"]', 'kvarner')
+    await page.type('[data-testid="client-name"]', 'Kvarner d.o.o.')
+    await page.tap('[data-testid="client-ibans"]')
+    await page.keyboard.type('GB82WEST12345698765432,')
+    await page.tap('[data-testid="client-save"]')
+    await waitForText(page, '[data-slot="title"]', invoicingEnglish.clientPage.added)
+    await waitForText(page, '[data-testid="billing-row-client"]', 'Kvarner d.o.o.')
+    await expect(amount(), (kept) => kept === typed, `the amount typed before New client did not come back as "${typed}"`)
+    await inspect(page, `${width}px a plan row back from adding a client`)
+  })
+
   step('billing-start-browser', '#/company/invoicing', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser-no-billing-plan&load=${Date.now()}#/company/invoicing?tab=plan`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Invoicing')

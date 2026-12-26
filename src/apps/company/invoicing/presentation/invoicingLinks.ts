@@ -4,6 +4,7 @@ import { yearOfMonth } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { encodeFilters } from '../../filters/domain/filterQuery'
 import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
+import { PICKED_FOR } from '../../../../shared/ui/heldPage'
 
 /** Invoicing, whose tabs hold the invoices, the billing plan and the clients. */
 export const COMPANY_INVOICING_ROUTE = '/company/invoicing'
@@ -28,9 +29,9 @@ export function clientLink(slug: string): RouteLocationRaw {
   return { path: COMPANY_CLIENT_ROUTE, query: { client: slug } }
 }
 
-/** The page that adds a client. */
-export function newClientLink(): RouteLocationRaw {
-  return { path: COMPANY_CLIENT_NEW_ROUTE }
+/** The page that adds a client, picked into the held page's field `pick` names on the way back. */
+export function newClientLink(pick?: string): RouteLocationRaw {
+  return { path: COMPANY_CLIENT_NEW_ROUTE, query: pick === undefined ? {} : { [PICKED_FOR]: pick } }
 }
 
 /** The page that edits a client, by its short name. */

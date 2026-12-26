@@ -209,7 +209,8 @@ async function lineMarkedOnlyWhen(page, lines, index, marked) {
 /**
  * Invoices in a language: Record invoice opens the page that adds one, of two lines, with an amount of 0 on the blank second line
  * showing nothing wrong until Save, which says its problems under it alone and connects them to each of its controls by their own
- * ids. Add leads back to the list. The invoice's row opens its page, whose payments each open their bank row's page and whose plan
+ * ids. New client beside Client adds a client without asking first and comes back with it picked and the number and lines kept.
+ * Add leads back to the list. The invoice's row opens its page, whose payments each open their bank row's page and whose plan
  * rows each open their row's page, the first of which names the invoice under Invoiced by. Its Edit
  * opens the edit page: change its due date and see both lines kept, change a line, each Save leading back to the invoice's page,
  * delete it from the edit page, which leads to the list, and Undo the delete. An address that names no invoice says so.
@@ -241,6 +242,18 @@ export function invoiceFlowIn(language) {
     await lineMarkedOnlyWhen(page, lines, 1, true)
     await shoot('invoice-line-problem')
     await typeInvoiceLine(page, 1, 'Workshop follow-up II', '50.00')
+    const typedFields = () =>
+      page.$eval('[data-testid="invoice-form"]', (invoiceForm) => [
+        invoiceForm.querySelector('[data-testid="invoice-number"]')?.value ?? '',
+        ...[...invoiceForm.querySelectorAll('[data-testid="invoice-line-text"], [data-testid="invoice-line-amount"]')].map((input) => input.value),
+      ])
+    const typedBeforeNew = JSON.stringify(await typedFields())
+    await addClientFromField(page, press, words, 'invoice-client', words.receivables.page.backToInvoice)
+    if (!page.url().includes('#/company/invoice/new')) throw new Error(`Save on the client add page went back to ${page.url()}, not the invoice's add page`)
+    const keptAfterNew = JSON.stringify(await typedFields())
+    if (keptAfterNew !== typedBeforeNew) throw new Error(`the number and lines typed before New client came back as ${keptAfterNew}, not ${typedBeforeNew}`)
+    await inspect?.('the page that adds an invoice, back from adding a client')
+    await shoot('invoice-new-client-picked')
     await choose(page, press, await page.$('[data-testid="invoice-client"]'), 'Lumen Labs')
     await inspect?.('the page that adds an invoice')
     await shoot('invoice-add')
@@ -1596,6 +1609,32 @@ async function typeIban(page, press, input, text) {
 }
 
 /**
+ * Presses New client beside the client field `testId` names, finds the client add page with no question about what was typed, its
+ * way back reading `backLabel`, adds Kvarner d.o.o. there and comes back to the held page, waiting for its client field.
+ */
+async function addClientFromField(page, press, words, testId, backLabel) {
+  await pressSelector(page, press, `[data-testid="${testId}-new"]`)
+  await page.waitForSelector('[data-testid="client-form"] [data-testid="client-client"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`New client beside ${testId} opened no page that adds a client`)
+  })
+  if (!page.url().includes('#/company/client/new?for=client')) throw new Error(`New client beside ${testId} opened ${page.url()}, not the client add page for the field`)
+  if ((await page.$('[data-testid="edit-page-leave"]')) !== null) throw new Error(`New client beside ${testId} asks before it leaves, though the page is held`)
+  await elementSays(page, '[data-testid="details-back"]', [backLabel], `the client add page opened from ${testId} does not lead back to it`)
+  await delay(400)
+  await fill(page, 'client-client', 'kvarner')
+  await fill(page, 'client-name', 'Kvarner d.o.o.')
+  await typeIban(page, press, await page.$('[data-testid="client-ibans"]'), NEW_IBAN)
+  await pressSelector(page, press, '[data-testid="client-save"]')
+  await toast(page, words.invoicing.clientPage.added)
+  await page.waitForSelector(`[data-testid="${testId}"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`Save on the client add page opened from ${testId} does not go back to its page`)
+  })
+  await delay(400)
+  await elementSays(page, `[data-testid="${testId}"]`, ['Kvarner d.o.o.'], `the client added from ${testId} is not picked`)
+  await dismissToasts(page)
+}
+
+/**
  * On Invoicing, Clients a client's IBANs are tags. A second IBAN typed with its spaces becomes a tag
  * without them, Save writes it with Undo, and Undo takes it off again. A tag's remove button takes a
  * new IBAN off before a save, which leaves nothing to save.
@@ -2549,7 +2588,8 @@ export function billingMonthEdgesFlowIn(language) {
  * its page, whose client links the client's page and whose invoices each link their invoice. Its Edit opens the edit page, where
  * a new client is saved with a toast that names the new client, the row's page then links that client, and Undo puts the row
  * back. In the opened May, Lumen's Workshop invoice above the plan opens its invoice's page. Add row opens the page that adds
- * one, which says each field it needs under that field after Add.
+ * one, which says each field it needs under that field after Add. With an amount typed, New client beside Client adds a client
+ * without asking first and comes back with it picked and the amount kept, and Cancel then asks before it drops what is typed.
  */
 export function billingRowPageFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -2637,7 +2677,16 @@ export function billingRowPageFlowIn(language) {
     await pressSelector(page, press, '[data-testid="billing-row-save"]')
     await elementSays(page, form, [words.billing.form.itemError, words.billing.form.amountError], 'the add page does not say what each field needs after Add')
     await shoot('billing-row-new-page-refused')
+    await fill(page, 'billing-row-amount', '640.00')
+    const amount = () => page.$eval(`${form} [data-testid="billing-row-amount"]`, (input) => input.value)
+    const typed = await amount()
+    await addClientFromField(page, press, words, 'billing-row-client', words.billing.page.backToRow)
+    if (!page.url().includes('#/company/billing-row/new')) throw new Error(`Save on the client add page went back to ${page.url()}, not the plan row's add page`)
+    if ((await amount()) !== typed) throw new Error(`the amount typed before New client came back as "${await amount()}", not "${typed}"`)
+    await inspect?.('the page that adds a plan row, back from adding a client')
+    await shoot('billing-row-new-client-picked')
     await pressSelector(page, press, '[data-testid="billing-row-cancel"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
     await page.waitForSelector('[data-testid="billing-rows"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('Cancel on the add page did not go back to the plan')
     })

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
-import USelect from '@nuxt/ui/components/Select.vue'
 import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 
 import { parseCivilDate, today, yearOf } from '../../../../shared/calendar/civilDate'
@@ -16,9 +16,12 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { addsForField, holdPage, takeHeldPage } from '../../../../shared/ui/heldPage'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
+import ClientField from '../../invoicing/presentation/ClientField.vue'
+import { COMPANY_CLIENT_NEW_ROUTE, newClientLink } from '../../invoicing/presentation/invoicingLinks'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import type { BillingItem } from '../../workbook/domain/billingPlan'
 import { newestBookingOf } from '../../workbook/domain/workbook'
@@ -30,7 +33,8 @@ import { words } from './words'
 /**
  * Adds a plan row, or edits the one `?row=` names: its item, the day it becomes billable, its amount, client and description,
  * saved in one write with Undo. A change writes only the fields that differ, so a formula amount left alone is never rewritten.
- * A new row starts on the newest booking and the billing client. Delete takes the row out with Undo.
+ * A new row starts on the newest booking and the billing client. New client opens the page that adds one, which picks the new
+ * client here on the way back with nothing typed lost. Delete takes the row out with Undo.
  */
 const store = useWorkbook()
 const { state } = store
@@ -77,12 +81,27 @@ function formOf(row: BillingItem | null): BillingRowForm {
   }
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const { form, opened, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, id],
   adding: () => adding.value,
   named: () => stored.value,
   fill: formOf,
+  kept: () => takeHeldPage<BillingRowForm>(route.fullPath),
+})
+
+const keepsTyped = (to: RouteLocationNormalized): boolean => addsForField(to, [COMPANY_CLIENT_NEW_ROUTE], ['client'])
+
+onBeforeRouteLeave((to) => {
+  if (keepsTyped(to) && form.value !== null && opened.value !== null)
+    holdPage({
+      page: route.fullPath,
+      label: words.page.backToRow,
+      form: { ...form.value },
+      opened: opened.value,
+      fields: ['client'],
+      picked: (typed, _field, slug) => ({ ...typed, client: slug }),
+    })
 })
 
 const back = computed(() => (adding.value || stored.value === null ? { to: planLink(), label: words.page.allRows } : { to: billingRowLink(stored.value), label: stored.value.item }))
@@ -167,6 +186,7 @@ async function remove(): Promise<void> {
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="billing-row"
+    :keeps-typed="keepsTyped"
     class="max-w-measure"
     data-testid="billing-row-edit-page"
     @save="save"
@@ -190,9 +210,16 @@ async function remove(): Promise<void> {
       <UFormField :label="words.form.amount" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="form.amount" :placeholder="words.form.amountPlaceholder" class="w-full" data-testid="billing-row-amount" />
       </UFormField>
-      <UFormField :label="words.form.client" :error="(tried && errors.client) || false" class="sm:col-span-2">
-        <USelect v-model="form.client" :items="clientItems" :placeholder="words.form.clientPlaceholder" class="w-full" data-testid="billing-row-client" />
-      </UFormField>
+      <ClientField
+        v-model="form.client"
+        :label="words.form.client"
+        :error="(tried && errors.client) || false"
+        :items="clientItems"
+        :placeholder="words.form.clientPlaceholder"
+        :new-client="newClientLink('client')"
+        test-id="billing-row-client"
+        class="sm:col-span-2"
+      />
       <UFormField :label="words.form.description" :help="words.form.descriptionHelp" class="sm:col-span-2">
         <UInput v-model="form.description" class="w-full" data-testid="billing-row-description" />
       </UFormField>

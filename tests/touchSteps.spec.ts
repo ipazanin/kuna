@@ -165,6 +165,7 @@ const COMPANY_DRILL = [
   'billing-fill-write-undo',
   'billing-fill-write-undo-croatian',
   'billing-edit-delete',
+  'billing-row-new-client',
   'billing-start-browser',
   'pay-scenarios-figures',
 ]
