@@ -51,6 +51,7 @@ import FoundationsGallery from './FoundationsGallery.vue'
 import GallerySection from './GallerySection.vue'
 import GroupedTableSpecimen from './GroupedTableSpecimen.vue'
 import MoveButtonsSpecimen from './MoveButtonsSpecimen.vue'
+import NewRecordButtonSpecimen from './NewRecordButtonSpecimen.vue'
 import ClampedTextSpecimen from './ClampedTextSpecimen.vue'
 import CountLinkSpecimen from './CountLinkSpecimen.vue'
 import PeriodBarSpecimens from './PeriodBarSpecimens.vue'
@@ -406,7 +407,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="controls"
       title="Small controls"
-      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, CountLink, RemovableChip, FilterChipRow, FiltersSheet, SearchField, ShowAllButton, ClampedText, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
+      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, NewRecordButton, CountLink, RemovableChip, FilterChipRow, FiltersSheet, SearchField, ShowAllButton, ClampedText, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
@@ -453,6 +454,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </div>
         </AppCard>
         <MoveButtonsSpecimen />
+        <NewRecordButtonSpecimen />
         <CountLinkSpecimen />
         <SourceHandoverSpecimens />
         <AppCard title="RemovableChip" subtitle="Names something picked, such as a filter or a ticker to compare with. A press anywhere on it removes it.">
