@@ -1595,9 +1595,30 @@ export function spendingOldAddressFlowIn(language, tab) {
 }
 
 /**
- * On Sorting with the statements set: every group of categories starts open, Food folds on its own with its count of categories
- * and stays folded after a reload, and opens again. Then Groceries' rule count opens the Rules tab with only its rule and a chip,
- * and the chip shows every rule again.
+ * Fails unless each rules link the selector finds starts within 1 px of the name of the row or heading before it, so a count
+ * under a row lines up with the row's words at every width.
+ */
+export async function rulesLinksStartUnderNames(page, links) {
+  const misplaced = await page.$$eval(links, (found) =>
+    (found.length === 0 ? [null] : found).flatMap((link) => {
+      if (link === null) return ['no rules link shows']
+      for (let node = link; node !== null; node = node.parentElement) {
+        const name = node.previousElementSibling?.querySelector('.list-row-title, [data-testid="spending-category-open"]')
+        if (name) {
+          const off = link.getBoundingClientRect().left - name.getBoundingClientRect().left
+          return Math.abs(off) > 1 ? [`${link.getAttribute('aria-label')} starts ${off.toFixed(1)} px from its name`] : []
+        }
+      }
+      return [`${link.getAttribute('aria-label')} has no row or heading before it`]
+    }),
+  )
+  if (misplaced.length > 0) throw new Error(`${links}: ${misplaced.join(', ')}`)
+}
+
+/**
+ * On Sorting with the statements set: every group of categories starts open, and each rule count starts under its row's name.
+ * Food folds on its own with its count of categories and stays folded after a reload, and opens again. Then Groceries' rule count
+ * opens the Rules tab with only its rule and a chip, and the chip shows every rule again.
  */
 export function spendingRulesForFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1612,6 +1633,7 @@ export function spendingRulesForFlowIn(language) {
       throw new Error('the groups of categories have no fold')
     })
     await countOf(page, `${FOLD}[aria-expanded="false"]`, 0, 'every group should start open on a first visit')
+    await rulesLinksStartUnderNames(page, '[data-testid="spending-categories"] [data-testid="spending-rules-link"]')
     const food = await page.$(FOLD)
     await press(food)
     await page.waitForSelector(GROCERIES, { hidden: true, timeout: 5_000 }).catch(() => {

@@ -88,20 +88,21 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
     <div class="flex flex-col pb-2">
       <section v-for="section in sections" :key="section.group.id">
         <div class="group-row flex items-center gap-2 px-2 sm:px-3" data-testid="spending-category-row">
-          <div class="flex min-w-0 flex-1 flex-col items-start">
-            <CategoryGroupHeading
-              :name="section.group.name"
-              :folded="folded(section.group.id)"
-              :controls="`${foldsId}-${section.group.id}`"
-              :count="section.children.length"
-              :colour="colourOf(section.group)"
-              :muted="section.group.hidden"
-              :to="categoryLink(section.group)"
-              class="w-full"
-              @toggle="toggleFold(section.group.id)"
-            />
-            <CountLink v-bind="rulesCountLink(rulesInto.get(section.group.id) ?? 0, section.group.name)" :to="rulesIntoCategoryLink(section.group)" class="ms-10 sm:mb-2" />
-          </div>
+          <CategoryGroupHeading
+            :name="section.group.name"
+            :folded="folded(section.group.id)"
+            :controls="`${foldsId}-${section.group.id}`"
+            :count="section.children.length"
+            :colour="colourOf(section.group)"
+            :muted="section.group.hidden"
+            :to="categoryLink(section.group)"
+            class="min-w-0 flex-1"
+            @toggle="toggleFold(section.group.id)"
+          >
+            <template #under>
+              <CountLink v-bind="rulesCountLink(rulesInto.get(section.group.id) ?? 0, section.group.name)" :to="rulesIntoCategoryLink(section.group)" />
+            </template>
+          </CategoryGroupHeading>
           <UBadge v-if="section.group.hidden" :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" />
           <div class="flex shrink-0 items-center">
             <MoveButtons
@@ -136,8 +137,10 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
                     @down="move(section.children, place, 1)"
                   />
                 </template>
+                <template #under>
+                  <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" />
+                </template>
               </ListRow>
-              <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="ms-9.5 self-start sm:ms-10.5 sm:mb-2" />
             </li>
           </ul>
           <div class="ps-6 pe-4 pt-1 pb-3 sm:ps-7 sm:pe-5">
@@ -162,8 +165,10 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
           <li v-for="{ category, kind } in fixed" :key="category.id" class="flex flex-col border-b border-default last:border-b-0" data-testid="spending-category-row">
             <ListRow as="div" :title="category.name" :caption="words.fixedCounts[kind]" :page="categoryLink(category)">
               <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" /></template>
+              <template #under>
+                <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" />
+              </template>
             </ListRow>
-            <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="ms-9.5 self-start sm:ms-10.5 sm:mb-2" />
           </li>
         </ul>
       </section>

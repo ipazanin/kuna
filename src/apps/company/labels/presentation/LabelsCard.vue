@@ -86,8 +86,10 @@ const lines = computed(() => {
                 </span>
               </span>
             </template>
+            <template #under>
+              <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" />
+            </template>
           </ListRow>
-          <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" class="ms-4 self-start sm:ms-5 sm:mb-2" />
         </li>
       </ul>
     </AppCard>

@@ -69,8 +69,10 @@ const lines = computed(() => {
               <MoneyText v-if="line.figure.counts === 'result'" :cents="line.figure.amount" tone="outcome" :data-amount="line.figure.amount" />
               <MoneyText v-else :cents="line.figure.amount" :data-amount="line.figure.amount" />
             </template>
+            <template #under>
+              <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" />
+            </template>
           </ListRow>
-          <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" class="ms-4 self-start sm:ms-5 sm:mb-2" />
         </li>
       </ul>
     </AppCard>

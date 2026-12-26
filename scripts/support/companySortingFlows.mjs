@@ -8,6 +8,7 @@ import { openEachMenuIn } from './menuFlows.mjs'
 import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { EVERY_RULE, RULE_ROW, editRule, fieldIn, openChangeOfRow, rowGone, rowNamed, ruleRowOf } from './companyFlows.mjs'
+import { rulesLinksStartUnderNames } from './spendingSortingFlows.mjs'
 import {
   SCREEN_WORDS,
   TOAST,
@@ -1118,7 +1119,7 @@ async function companyRulesShownFor(page, press, link, name, words, every, shoot
 /**
  * On Company's Sorting, from the Rules tab: on the Categories tab a category's rule count opens the Rules tab with only the rules
  * that file under it, a chip and no move arrows, and the chip shows every rule again. Then Berlin conference goes on a rule, and
- * its count on the Labels tab does the same for the rules that put it on. The rule keeps the label, since each flow reads the
+ * its count on the Labels tab, which starts under the label's name like every count there, does the same for the rules that put it on. The rule keeps the label, since each flow reads the
  * fake books afresh.
  */
 export function companyRulesForFlowIn(language) {
@@ -1162,6 +1163,7 @@ export function companyRulesForFlowIn(language) {
       .catch(() => {
         throw new Error(`${label} does not say 1 rule once a rule puts it on`)
       })
+    await rulesLinksStartUnderNames(page, '[data-testid="company-labels"] [data-testid="company-rules-link"]')
     await labelLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     await companyRulesShownFor(page, press, labelLink, label, words, every, shoot, inspect, 'company-rules-for-label')

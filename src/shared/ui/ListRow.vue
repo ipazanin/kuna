@@ -51,6 +51,7 @@ type RowProps = {
     }
 )
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<RowProps>(), { menu: false, caption: '', quiet: false, flush: false, nested: false, picked: null, unpickable: false })
 const emit = defineEmits<{ pick: []; menu: [] }>()
 const menuPress = useMenuPress(() => {
@@ -68,6 +69,11 @@ const slots = defineSlots<{
   lead?: () => unknown
   /** A control at the end of the row, beside its words: on the title's line in a row that opens a page, such as an entry's receipt camera, and centred against the words in a plain row, such as a Copy button beside a value. A row that is a link as a whole or a button takes none. */
   trailing?: () => unknown
+  /**
+   * A link under the row and outside it, such as a count of the rules behind it, starting under its title past its lead. It renders
+   * beside the row, so the row sits in an `li` of its own as a `div` or a `to` row. A virtual list measures the row alone, so it takes none.
+   */
+  under?: () => unknown
   default?: () => unknown
 }>()
 
@@ -149,7 +155,7 @@ function pick(): void {
 <template>
   <component
     :is="to === undefined ? (as ?? 'li') : RouterLink"
-    v-bind="{ ...(to === undefined ? { type: as === 'button' ? 'button' : undefined, disabled } : { to }), ...(menu ? menuPress : {}) }"
+    v-bind="{ ...$attrs, ...(to === undefined ? { type: as === 'button' ? 'button' : undefined, disabled } : { to }), ...(menu ? menuPress : {}) }"
     :data-opens-nothing="opensNothing ? '' : undefined"
     data-list-row
     class="flex"
@@ -224,4 +230,7 @@ function pick(): void {
     </div>
     <slot v-else-if="actsUnder()" />
   </component>
+  <div v-if="$slots.under" class="flex empty:hidden sm:pb-2" :class="actionsGutter()">
+    <slot name="under" />
+  </div>
 </template>

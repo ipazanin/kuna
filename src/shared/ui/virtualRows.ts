@@ -110,7 +110,9 @@ export function useVirtualRows(options: VirtualRowsOptions) {
     before,
     after,
     measure(target: Element | ComponentPublicInstance | null): void {
-      const element = target instanceof Element ? target : (target?.$el as unknown)
+      const root: unknown = target instanceof Element ? target : target?.$el
+      // A component with more than one root, such as ListRow, gives the empty text node that opens them, so its first element is the item.
+      const element = root instanceof Text ? root.nextElementSibling : root
       if (element instanceof Element) virtualizer.value.measureElement(element)
     },
     focusIn,

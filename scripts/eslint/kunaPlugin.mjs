@@ -20,6 +20,10 @@ const refusedSyntax = (selectors, message) => ({
 
 const linkIcon = 'VElement[rawName=/^(?:RouterLink|router-link)$/] VElement[rawName=/^(?:UIcon|u-icon)$/]'
 
+const countLink = 'VElement[rawName=/^(?:CountLink|count-link)$/]'
+/** A margin utility in a class string, behind any variant and negative or not, such as `sm:mb-2` or `-ms-1`. */
+const marginUtility = String.raw`/(?:^|\s)(?:\S*:)?!?-?m[xytbse]?-/`
+
 const castedBrand = String.raw`[typeName.name=/^(?:Money|AccountMoney|Percent|Share|Decimal)$/]`
 const castedAs = (cast) => [`${cast} > TSTypeReference.typeAnnotation${castedBrand}`, `${cast} > *.typeAnnotation TSTypeReference${castedBrand}`]
 
@@ -1224,6 +1228,14 @@ export const kunaPlugin = {
         "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=true][key.argument.name='icon'] > VExpressionContainer Literal[value='i-lucide-search']",
       ],
       'A search over a list is a SearchField, which gives every search one look: its icon, its shorter placeholder on a phone, its size, its width and its cross.',
+    ),
+    'count-link-margins': refusedSyntax(
+      [
+        `${countLink} > VStartTag > VAttribute[directive=false][key.name='class'][value.value=${marginUtility}]`,
+        `${countLink} > VStartTag > VAttribute[directive=true][key.argument.name='class'] Literal[value=${marginUtility}]`,
+        `${countLink} > VStartTag > VAttribute[directive=true][key.argument.name='class'] TemplateElement[value.raw=${marginUtility}]`,
+      ],
+      "A CountLink under a row sits in the row's under slot, which starts it under the row's title past its lead, so it takes no margin of its own.",
     ),
     'handover-alerts': refusedSyntax(
       [
