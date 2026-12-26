@@ -390,25 +390,28 @@ export async function dismissToasts(page) {
     for (const toast of shown) toast.querySelector('button[data-slot="close"]')?.click()
     return shown
   }, TOAST)
-  await page
-    .waitForFunction((selector) => document.querySelectorAll(selector).length === 0, { timeout: 5_000 }, TOAST)
-    .catch(async () => {
-      const stayed = await page.evaluate(
-        (selector, pressed) =>
-          [...document.querySelectorAll(selector)]
-            .map((toast) => {
-              const title = toast.querySelector('[data-slot="title"]')?.textContent?.trim() || 'untitled'
-              const close = toast.querySelector('button[data-slot="close"]') ? 'a close button' : 'no close button'
-              const when = pressed.includes(toast) ? 'there at the press' : 'shown after the press'
-              return `"${title}" (${toast.dataset.state ?? 'no state'}, ${close}, ${when})`
-            })
-            .join(', '),
-        TOAST,
-        pressed,
-      )
-      throw new Error(`the toasts did not close within 5 s: ${stayed}`)
-    })
-  await pressed.dispose()
+  try {
+    await page
+      .waitForFunction((selector) => document.querySelectorAll(selector).length === 0, { timeout: 5_000 }, TOAST)
+      .catch(async () => {
+        const stayed = await page.evaluate(
+          (selector, pressed) =>
+            [...document.querySelectorAll(selector)]
+              .map((toast) => {
+                const title = toast.querySelector('[data-slot="title"]')?.textContent?.trim() || 'untitled'
+                const close = toast.querySelector('button[data-slot="close"]') ? 'a close button' : 'no close button'
+                const when = pressed.includes(toast) ? 'there at the press' : 'shown after the press'
+                return `"${title}" (${toast.dataset.state ?? 'no state'}, ${close}, ${when})`
+              })
+              .join(', '),
+          TOAST,
+          pressed,
+        )
+        throw new Error(`the toasts did not close within 5 s: ${stayed}`)
+      })
+  } finally {
+    await pressed.dispose()
+  }
 }
 
 /** Presses Undo on the one toast that offers it and waits for "Undone". */
