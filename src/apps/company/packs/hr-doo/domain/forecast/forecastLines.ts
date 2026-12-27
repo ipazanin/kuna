@@ -7,7 +7,7 @@ import { ZERO, divideMoney } from '../../../../../../shared/money/money'
 import type { FigureBasis, TracedFigure } from '../../ruleset/tracedFigure'
 import type { CostLine, IncomeLine } from '../accrual/categoryLines'
 import { deducted, summed, tracedFigure } from '../payroll/payrollArithmetic'
-import { words } from './words'
+import type { ForecastNames } from './forecastNames'
 
 /**
  * What a month's figure rests on: the ledger, a plan row, the trailing average, a cost paid ahead
@@ -98,9 +98,9 @@ export const ARREARS_AVERAGED_MONTHS = 1
  * actual months, or of fewer where the sources say so. A cost given once takes no average. The ledger's first part month never counts
  * in the average. A month the ledger settles keeps what the plan had for it, to compare with.
  */
-export function forecastLine(calendar: ForecastCalendar, sources: LineSources): ForecastLine {
+export function forecastLine(calendar: ForecastCalendar, sources: LineSources, names: ForecastNames): ForecastLine {
   const span = averageSpan(calendar.firstComplete, sources.lastActual, sources.averagedMonths ?? AVERAGED_MONTHS)
-  const average = averageOf(sources, span)
+  const average = averageOf(sources, span, names)
   const comparison = sources.comparison ?? sources.planned
   const months = calendar.months.map((month): ForecastMonth => {
     if (sources.lastActual !== null && month <= sources.lastActual) {
@@ -118,9 +118,9 @@ export function forecastLine(calendar: ForecastCalendar, sources: LineSources): 
     if (sources.oneOff === true) {
       return month === calendar.running
         ? { month, bases: ['actual'], figure: sources.actual(month), soFar: null, plan: null }
-        : { month, bases: [], figure: tracedFigure(words.lines.notForecast(sources.label, monthLabel(month)), ZERO, sources.basis, []), soFar: null, plan: null }
+        : { month, bases: [], figure: tracedFigure(names.lines.notForecast(sources.label, monthLabel(month)), ZERO, sources.basis, []), soFar: null, plan: null }
     }
-    return { month, bases: ['averaged'], figure: tracedFigure(words.lines.averaged(sources.label, monthLabel(month)), average.amount, sources.basis, average.rules, [average]), soFar, plan: null }
+    return { month, bases: ['averaged'], figure: tracedFigure(names.lines.averaged(sources.label, monthLabel(month)), average.amount, sources.basis, average.rules, [average]), soFar, plan: null }
   })
   const averaged = months.some((entry) => entry.bases.includes('averaged'))
   return {
@@ -159,7 +159,7 @@ export interface LinePart {
 }
 
 /** A line that adds up others month by month, such as a profit and loss line over its categories. */
-export function addedUpLine(calendar: ForecastCalendar, label: string, parts: readonly LinePart[]): ForecastLine {
+export function addedUpLine(calendar: ForecastCalendar, label: string, parts: readonly LinePart[], names: ForecastNames): ForecastLine {
   const signed = (figure: TracedFigure, sign: 1 | -1) => (sign === 1 ? figure : deducted(figure))
   const months = calendar.months.map((month, index): ForecastMonth => {
     const inMonth = parts.map((part) => ({ part, entry: part.line.months[index] as ForecastMonth }))
@@ -168,7 +168,7 @@ export function addedUpLine(calendar: ForecastCalendar, label: string, parts: re
       month,
       bases: [...new Set(inMonth.flatMap(({ entry }) => entry.bases))],
       figure: summed(
-        words.figures.inMonth(label, monthLabel(month)),
+        names.inMonth(label, monthLabel(month)),
         inMonth.map(({ part, entry }) => signed(entry.figure, part.sign)),
         'ledger',
       ),
@@ -176,7 +176,7 @@ export function addedUpLine(calendar: ForecastCalendar, label: string, parts: re
         shown.length === 0
           ? null
           : summed(
-              words.lines.soFar(label, monthLabel(month)),
+              names.lines.soFar(label, monthLabel(month)),
               shown.map(({ part, entry }) => signed(entry.soFar as TracedFigure, part.sign)),
               'ledger',
             ),
@@ -214,14 +214,14 @@ function averageSpan(firstComplete: MonthKey | null, lastActual: MonthKey | null
   return { from, to: lastActual, monthCount: monthCountBetween(from, lastActual) }
 }
 
-function averageOf(sources: LineSources, span: MonthSpan | null): TracedFigure {
+function averageOf(sources: LineSources, span: MonthSpan | null, names: ForecastNames): TracedFigure {
   if (span === null) {
-    return tracedFigure(words.lines.noMonthToAverage, ZERO, sources.basis, [])
+    return tracedFigure(names.lines.noMonthToAverage, ZERO, sources.basis, [])
   }
   const months = Array.from({ length: span.monthCount }, (_, offset) => sources.actual(addMonths(span.from, offset)))
-  const total = summed(words.lines.span(sources.label, monthRangeLabel(span.from, span.to)), months, sources.basis)
+  const total = summed(names.lines.span(sources.label, monthRangeLabel(span.from, span.to)), months, sources.basis)
   if (span.monthCount === 1) {
-    return { ...total, label: words.lines.asIn(monthLabel(span.from)) }
+    return { ...total, label: names.lines.asIn(monthLabel(span.from)) }
   }
-  return tracedFigure(words.lines.averageOf(span.monthCount, monthRangeLabel(span.from, span.to)), divideMoney(total.amount, span.monthCount), sources.basis, total.rules, [total])
+  return tracedFigure(names.lines.averageOf(span.monthCount, monthRangeLabel(span.from, span.to)), divideMoney(total.amount, span.monthCount), sources.basis, total.rules, [total])
 }

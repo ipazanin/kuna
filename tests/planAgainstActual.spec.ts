@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { OwnerPayScenario } from '../src/apps/company/packs/hr-doo/domain/scenarios/ownerPayScenarios'
 import { forecastYear, planDefaults } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual'
 import { planRow } from './fixtures/billingPlan'
 import { PACK_CATEGORIES, withPackBuckets } from './fixtures/hrDooCategories'
@@ -34,7 +34,7 @@ function plannedIn2026() {
 
 describe('planAgainstActual', () => {
   const forecast = forecastYear(plannedIn2026(), 2026, civil('2026-10-19'), FORECAST_NAMES)
-  const lines = planAgainstActual(forecast)
+  const lines = planAgainstActual(forecast, FORECAST_NAMES)
   const line = (key: string) => lines.find((entry) => entry.key === key)
 
   it('holds revenue against the billing plan’s rows of each month the ledger settles', () => {
@@ -71,7 +71,7 @@ describe('planAgainstActual', () => {
   })
 
   it('compares nothing in a year the ledger has not reached', () => {
-    expect(planAgainstActual(forecastYear(plannedIn2026(), 2027, civil('2026-10-19'), FORECAST_NAMES))).toEqual([])
+    expect(planAgainstActual(forecastYear(plannedIn2026(), 2027, civil('2026-10-19'), FORECAST_NAMES), FORECAST_NAMES)).toEqual([])
   })
 })
 

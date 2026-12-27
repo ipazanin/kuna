@@ -40,9 +40,9 @@ export function forecastProfit(context: ForecastContext, sources: ProfitSources)
   const partsOn = (line: ForecastPlLine['line']): LinePart[] =>
     categories.filter((entry) => entry.line === line).map((entry) => ({ line: entry.forecast, sign: INCOME_LINES.some((income) => income === line) ? 1 : -1 }))
   const otherIncomeParts: LinePart[] = [{ line: scheduled.grantRelease, sign: 1 }, ...partsOn('other-operating-income')]
-  const otherIncome = addedUpLine(calendar, names.otherIncome, otherIncomeParts)
+  const otherIncome = addedUpLine(calendar, names.otherIncome, otherIncomeParts, names)
   const financialIncomeParts = partsOn('financial-income')
-  const financialIncome = addedUpLine(calendar, names.financialIncome, financialIncomeParts)
+  const financialIncome = addedUpLine(calendar, names.financialIncome, financialIncomeParts, names)
   const fromEngines: Partial<Record<CostLine, readonly ForecastLine[]>> = {
     depreciation: [scheduled.depreciation],
     'material-costs': [scheduled.smallInventory],
@@ -50,7 +50,7 @@ export function forecastProfit(context: ForecastContext, sources: ProfitSources)
   }
   const costLines = COST_LINES.map((line): ForecastPlLine => {
     const parts = [...partsOn(line), ...(fromEngines[line] ?? []).map((part): LinePart => ({ line: part, sign: 1 }))]
-    return { line, forecast: addedUpLine(calendar, names.costLines[line], parts), parts }
+    return { line, forecast: addedUpLine(calendar, names.costLines[line], parts, names), parts }
   })
   const lines: ForecastPlLine[] = [
     { line: 'sales', forecast: revenue, parts: [{ line: revenue, sign: 1 }] },
@@ -58,12 +58,12 @@ export function forecastProfit(context: ForecastContext, sources: ProfitSources)
     { line: 'financial-income', forecast: financialIncome, parts: financialIncomeParts },
     ...costLines,
   ]
-  const profitBeforeTax = addedUpLine(calendar, names.profitBeforeTax, [
-    { line: revenue, sign: 1 },
-    { line: otherIncome, sign: 1 },
-    { line: financialIncome, sign: 1 },
-    ...costLines.map((entry): LinePart => ({ line: entry.forecast, sign: -1 })),
-  ])
+  const profitBeforeTax = addedUpLine(
+    calendar,
+    names.profitBeforeTax,
+    [{ line: revenue, sign: 1 }, { line: otherIncome, sign: 1 }, { line: financialIncome, sign: 1 }, ...costLines.map((entry): LinePart => ({ line: entry.forecast, sign: -1 }))],
+    names,
+  )
 
   const revenueTotal = summed(names.revenue, [revenue.total, otherIncome.total, financialIncome.total], 'ledger')
   const expenses = summed(

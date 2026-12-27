@@ -28,7 +28,6 @@ import { PACK_ROLES, categoriesWithRole } from '../packRoles'
 import { deducted, rulesOf, summed, tracedFigure } from '../payroll/payrollArithmetic'
 import type { RuleSource } from '../payroll/payrollArithmetic'
 import { filedShareCapital } from '../shareCapital'
-import { words } from './words'
 
 /** The ways the year's profit can go to the owner, which a screen switches between. */
 export type PayoutOptionId = 'after-adoption' | 'kept-now' | 'interim' | 'keep'
@@ -150,52 +149,52 @@ export function dividendCapacity(year: number, forecast: YearForecast, workbook:
   let priorForecast: YearForecast | null = null
   const yearBefore = (): YearForecast => (priorForecast ??= forecastYear(workbook, year - 1, asOf, names, rules))
   const opening = openingEquity(year, forecast, workbook, names, rules, yearBefore)
-  const retainedEarnings = { ...opening.retained, amount: opening.retained.amount > 0 ? opening.retained.amount : ZERO, label: words.capacity.retainedAtStart(year) }
+  const retainedEarnings = { ...opening.retained, amount: opening.retained.amount > 0 ? opening.retained.amount : ZERO, label: names.capacity.retainedAtStart(year) }
   const lossesBroughtForward = tracedFigure(
-    words.capacity.lossesInto(year),
+    names.capacity.lossesInto(year),
     opening.retained.amount < 0 ? negateMoney(opening.retained.amount) : ZERO,
     opening.retained.basis,
     [distributableRule.citation],
     [opening.retained],
   )
-  const paidOutInYear = paidOutIn(year, rows, workbook, forecast)
-  const keptProfit = keptProfitBefore(year, rows, workbook, paidOutInYear)
+  const paidOutInYear = paidOutIn(year, rows, workbook, forecast, names)
+  const keptProfit = keptProfitBefore(year, rows, workbook, paidOutInYear, names)
   const distributableSteps = [forecast.profitAfterTax, retainedEarnings, deducted(lossesBroughtForward), deducted(paidOutInYear)]
   const distributable = tracedFigure(
-    words.capacity.distributable,
+    names.capacity.distributable,
     sumMoney(distributableSteps.map((step) => step.amount)),
     'ledger',
     [distributableRule.citation, ...rulesOf(distributableSteps)],
     distributableSteps,
   )
 
-  const shareCapital = shareCapitalOf(workbook, year, rules)
+  const shareCapital = shareCapitalOf(workbook, year, names, rules)
   const netAssetsSteps = [shareCapital, opening.reserves, distributable]
-  const netAssetsAtYearEnd = summed(words.capacity.netAssets, netAssetsSteps, 'ledger')
+  const netAssetsAtYearEnd = summed(names.capacity.netAssets, netAssetsSteps, 'ledger')
   const protectedPayout = subtractMoney(netAssetsAtYearEnd.amount, shareCapital.amount)
   const maxAmount = distributable.amount < protectedPayout ? distributable.amount : protectedPayout
   const maxPayout = tracedFigure(
-    words.capacity.maxPayout,
+    names.capacity.maxPayout,
     maxAmount > 0 ? maxAmount : ZERO,
     'ledger',
     [distributableRule.citation, protectionRule.citation],
-    [distributable, tracedFigure(words.capacity.aboveCapital, protectedPayout, 'ledger', [protectionRule.citation], [netAssetsAtYearEnd, deducted(shareCapital)])],
+    [distributable, tracedFigure(names.capacity.aboveCapital, protectedPayout, 'ledger', [protectionRule.citation], [netAssetsAtYearEnd, deducted(shareCapital)])],
   )
 
   const deadline = rules('hr.ztd.members-decision-deadline', yearEnd)
   const decideBy = lastDayOf(addMonths(monthKey(year, 12), deadline.value.monthsAfterFinancialYearEnd.count))
 
-  const balanceDue = forecast.liability.balanceDue ?? tracedFigure(words.capacity.balanceDueUnknown, ZERO, 'ledger', [])
+  const balanceDue = forecast.liability.balanceDue ?? tracedFigure(names.capacity.balanceDueUnknown, ZERO, 'ledger', [])
   const advancesAfterYearEnd = forecast.cit.obligations.filter((entry) => entry.obligation.dueOn > yearEnd && entry.outstanding > 0).map(outstandingFigure)
-  const decemberDue = summed(words.capacity.decemberDue, [forecast.decemberArrears, ...advancesAfterYearEnd], 'ledger')
-  const cashAfterObligations = summed(words.capacity.cashAfterObligations, [forecast.cashAtYearEnd, forecast.receivableAtYearEnd, deducted(decemberDue), deducted(balanceDue)], 'ledger')
-  const owedNow = owedByOwnerOn(workbook, asOf)
+  const decemberDue = summed(names.capacity.decemberDue, [forecast.decemberArrears, ...advancesAfterYearEnd], 'ledger')
+  const cashAfterObligations = summed(names.capacity.cashAfterObligations, [forecast.cashAtYearEnd, forecast.receivableAtYearEnd, deducted(decemberDue), deducted(balanceDue)], 'ledger')
+  const owedNow = owedByOwnerOn(workbook, asOf, names)
   const owedByOwner =
     forecast.plannedDividend === null || forecast.plannedDividend.setOff.amount === 0
       ? owedNow
-      : summed(words.capacity.owedAfterPlanned, [owedNow, deducted(forecast.plannedDividend.setOff)], 'ledger')
+      : summed(names.capacity.owedAfterPlanned, [owedNow, deducted(forecast.plannedDividend.setOff)], 'ledger')
   const prudence: DividendPrudence = {
-    clawbackExposure: clawbackOn(workbook, yearEnd),
+    clawbackExposure: clawbackOn(workbook, yearEnd, names),
     cashAtYearEnd: forecast.cashAtYearEnd,
     balanceDue,
     decemberDue,
@@ -204,10 +203,10 @@ export function dividendCapacity(year: number, forecast: YearForecast, workbook:
     deterioration: rules('hr.ztd.withhold-on-deterioration', yearEnd).citation,
   }
 
-  const payout: PayoutContext = { year, yearEnd, workbook, rules, yearBefore, netAssetsAtYearEnd, shareCapital, distributable, cashAfterObligations, owedByOwner }
+  const payout: PayoutContext = { year, yearEnd, workbook, names, rules, yearBefore, netAssetsAtYearEnd, shareCapital, distributable, cashAfterObligations, owedByOwner }
   const afterAdoption = payoutOption(payout, {
     id: 'after-adoption',
-    label: words.capacity.afterAdoption(year),
+    label: names.capacity.afterAdoption(year),
     earliestOn: civilDate(year + 1, 1, 1),
     latestOn: decideBy,
     gross: maxPayout,
@@ -219,10 +218,10 @@ export function dividendCapacity(year: number, forecast: YearForecast, workbook:
   const interim = interimPayout(payout, forecast, rows, retainedEarnings, lossesBroughtForward, paidOutInYear)
   const keep = payoutOption(payout, {
     id: 'keep',
-    label: words.capacity.keep,
+    label: names.capacity.keep,
     earliestOn: null,
     latestOn: null,
-    gross: tracedFigure(words.capacity.nothingPaid, ZERO, 'ledger', []),
+    gross: tracedFigure(names.capacity.nothingPaid, ZERO, 'ledger', []),
     setsOff: false,
     shortfall: null,
     cashNow: null,
@@ -250,6 +249,7 @@ interface PayoutContext {
   readonly year: number
   readonly yearEnd: CivilDate
   readonly workbook: HrDooWorkbook
+  readonly names: ForecastNames
   readonly rules: RuleSource
   /** The year before's forecast, made once however many figures read it. */
   yearBefore(): YearForecast
@@ -274,27 +274,27 @@ interface PayoutChoice {
 }
 
 function payoutOption(context: PayoutContext, choice: PayoutChoice): PayoutOption {
-  const { rules, owedByOwner } = context
+  const { names, rules, owedByOwner } = context
   const ruleDay = choice.earliestOn ?? context.yearEnd
   const taxRule = rules('hr.pit.dividend', ruleDay)
   const gross = choice.gross
   const dividendTax = tracedFigure(
-    words.capacity.dividendTax(percentText(taxRule.value.rate.basisPoints)),
+    names.capacity.dividendTax(percentText(taxRule.value.rate.basisPoints)),
     moneyAt(gross.amount, taxRule.value.rate.basisPoints),
     'ledger',
     [taxRule.citation],
     [gross],
   )
-  const net = tracedFigure(words.capacity.net, subtractMoney(gross.amount, dividendTax.amount), 'ledger', rulesOf([gross, dividendTax]), [gross, deducted(dividendTax)])
+  const net = tracedFigure(names.capacity.net, subtractMoney(gross.amount, dividendTax.amount), 'ledger', rulesOf([gross, dividendTax]), [gross, deducted(dividendTax)])
   const settled = choice.setsOff ? (net.amount < owedByOwner.amount ? net.amount : owedByOwner.amount) : ZERO
-  const setOff = tracedFigure(choice.setsOff ? words.capacity.setOff : words.capacity.nothingSetOff, settled, 'ledger', [], choice.setsOff ? [net, owedByOwner] : [])
-  const paidToOwner = summed(words.capacity.paidToOwner, [net, deducted(setOff)], 'ledger')
-  const cashOut = summed(words.capacity.cashOut, [dividendTax, paidToOwner], 'ledger')
-  const owedAfter = summed(words.capacity.owedAfter, [owedByOwner, deducted(setOff)], 'ledger')
+  const setOff = tracedFigure(choice.setsOff ? names.capacity.setOff : names.capacity.nothingSetOff, settled, 'ledger', [], choice.setsOff ? [net, owedByOwner] : [])
+  const paidToOwner = summed(names.capacity.paidToOwner, [net, deducted(setOff)], 'ledger')
+  const cashOut = summed(names.capacity.cashOut, [dividendTax, paidToOwner], 'ledger')
+  const owedAfter = summed(names.capacity.owedAfter, [owedByOwner, deducted(setOff)], 'ledger')
   const benefitRule = rules('hr.pit.loan-benefit', ruleDay)
   const prescribed = benefitRule.value.minimumInterestRate.basisPoints
   const carried = context.workbook.companyFacts.ownerLoanInterest
-  const netAssetsAfter = summed(words.capacity.netAssetsAfter, [context.netAssetsAtYearEnd, deducted(gross)], 'ledger')
+  const netAssetsAfter = summed(names.capacity.netAssetsAfter, [context.netAssetsAtYearEnd, deducted(gross)], 'ledger')
   return {
     id: choice.id,
     label: choice.label,
@@ -307,11 +307,11 @@ function payoutOption(context: PayoutContext, choice: PayoutChoice): PayoutOptio
     setOff,
     paidToOwner,
     cashOut,
-    cashLeft: summed(words.capacity.cashLeft, [choice.cashNow === null ? context.cashAfterObligations : choice.cashNow.available, deducted(cashOut)], 'ledger'),
+    cashLeft: summed(names.capacity.cashLeft, [choice.cashNow === null ? context.cashAfterObligations : choice.cashNow.available, deducted(cashOut)], 'ledger'),
     cashNow: choice.cashNow,
     owedByOwnerAfter: owedAfter,
     loanBenefitPerYear: tracedFigure(
-      carried === 0 ? words.capacity.benefitNoInterest(percentText(prescribed)) : words.capacity.benefitLess(percentText(prescribed), percentText(carried)),
+      carried === 0 ? names.capacity.benefitNoInterest(percentText(prescribed)) : names.capacity.benefitLess(percentText(prescribed), percentText(carried)),
       moneyAt(owedAfter.amount, shortfallRate(prescribed, carried)),
       'ledger',
       [benefitRule.citation],
@@ -319,9 +319,9 @@ function payoutOption(context: PayoutContext, choice: PayoutChoice): PayoutOptio
     ),
     netAssetsAfter,
     capitalProtected: netAssetsAfter.amount >= context.shareCapital.amount,
-    clawbackExposure: choice.earliestOn === null ? tracedFigure(words.capacity.nothingAtRisk, ZERO, 'assets', []) : clawbackOn(context.workbook, choice.earliestOn),
+    clawbackExposure: choice.earliestOn === null ? tracedFigure(names.capacity.nothingAtRisk, ZERO, 'assets', []) : clawbackOn(context.workbook, choice.earliestOn, names),
     shortfall: choice.shortfall,
-    retainedAfter: summed(words.capacity.retainedAfter, [context.distributable, deducted(gross)], 'ledger'),
+    retainedAfter: summed(names.capacity.retainedAfter, [context.distributable, deducted(gross)], 'ledger'),
     confidence: choice.id === 'interim' ? 'reading' : null,
   }
 }
@@ -342,35 +342,35 @@ function interimPayout(
   lossesBroughtForward: TracedFigure,
   paidOut: TracedFigure,
 ): PayoutOption {
-  const { year, yearEnd, rules } = context
+  const { year, yearEnd, names, rules } = context
   const { lastComplete } = forecast.calendar
   const december = monthKey(year, 12)
   const through = lastComplete === null || lastComplete < monthKey(year, 1) ? null : lastComplete > december ? december : lastComplete
-  const label = words.capacity.interim(year)
+  const label = names.capacity.interim(year)
   if (forecast.asOf > yearEnd || through === null) {
     return payoutOption(context, {
       id: 'interim',
       label,
       earliestOn: null,
       latestOn: null,
-      gross: tracedFigure(forecast.asOf > yearEnd ? words.capacity.yearEnded : words.capacity.noCompleteMonth, ZERO, 'ledger', []),
+      gross: tracedFigure(forecast.asOf > yearEnd ? names.capacity.yearEnded : names.capacity.noCompleteMonth, ZERO, 'ledger', []),
       setsOff: false,
       shortfall: null,
       cashNow: null,
     })
   }
   const toDate = summed(
-    words.capacity.profitTo(monthLabel(through)),
+    names.capacity.profitTo(monthLabel(through)),
     forecast.profitBeforeTax.months.filter((entry) => entry.month <= through).map((entry) => entry.figure),
     'ledger',
   )
   const { rate } = forecast.liability
-  const tax = tracedFigure(words.capacity.taxOnIt(percentText(rate.basisPoints)), moneyAt(toDate.amount > 0 ? toDate.amount : ZERO, rate.basisPoints), 'ledger', rate.rules, [toDate])
-  const interimProfit = summed(words.capacity.interimProfit, [toDate, deducted(tax)], 'ledger')
-  const beyondRetained = summed(words.capacity.beyondRetained, [paidOut, lossesBroughtForward, deducted(retainedEarnings)], 'ledger')
+  const tax = tracedFigure(names.capacity.taxOnIt(percentText(rate.basisPoints)), moneyAt(toDate.amount > 0 ? toDate.amount : ZERO, rate.basisPoints), 'ledger', rate.rules, [toDate])
+  const interimProfit = summed(names.capacity.interimProfit, [toDate, deducted(tax)], 'ledger')
+  const beyondRetained = summed(names.capacity.beyondRetained, [paidOut, lossesBroughtForward, deducted(retainedEarnings)], 'ledger')
   const shortfallRule = rules('hr.cit.profit-advance-shortfall', yearEnd)
-  const gross = atLeastZero(yearsOwnProfit(words.capacity.interimPayout, interimProfit, beyondRetained))
-  const covered = atLeastZero(yearsOwnProfit(words.capacity.yearsOwnProfit, forecast.profitAfterTax, beyondRetained))
+  const gross = atLeastZero(yearsOwnProfit(names.capacity.interimPayout, interimProfit, beyondRetained))
+  const covered = atLeastZero(yearsOwnProfit(names.capacity.yearsOwnProfit, forecast.profitAfterTax, beyondRetained))
   const uncovered = subtractMoney(gross.amount, covered.amount)
   const cashNow = cashNowFor(context, forecast, rows, through, gross.amount)
   return payoutOption(context, {
@@ -380,7 +380,7 @@ function interimPayout(
     latestOn: yearEnd,
     gross,
     setsOff: true,
-    shortfall: tracedFigure(words.capacity.shortfall, uncovered > 0 ? uncovered : ZERO, 'ledger', [shortfallRule.citation], [gross, deducted(covered)]),
+    shortfall: tracedFigure(names.capacity.shortfall, uncovered > 0 ? uncovered : ZERO, 'ledger', [shortfallRule.citation], [gross, deducted(covered)]),
     cashNow,
   })
 }
@@ -400,8 +400,8 @@ function atLeastZero(figure: TracedFigure): TracedFigure {
  * cash to pay it from.
  */
 function keptNowPayout(context: PayoutContext, forecast: YearForecast, rows: readonly Transaction[], keptProfit: TracedFigure | null): PayoutOption {
-  const { year, yearEnd } = context
-  const label = words.capacity.keptNow(year)
+  const { year, yearEnd, names } = context
+  const label = names.capacity.keptNow(year)
   const newestYear = yearOf(forecast.asOf)
   if (newestYear !== year || keptProfit === null) {
     return payoutOption(context, {
@@ -409,7 +409,7 @@ function keptNowPayout(context: PayoutContext, forecast: YearForecast, rows: rea
       label,
       earliestOn: null,
       latestOn: null,
-      gross: tracedFigure(newestYear !== year ? words.capacity.onlyFor(newestYear) : words.capacity.noYearEnd, ZERO, 'ledger', []),
+      gross: tracedFigure(newestYear !== year ? names.capacity.onlyFor(newestYear) : names.capacity.noYearEnd, ZERO, 'ledger', []),
       setsOff: false,
       shortfall: null,
       cashNow: null,
@@ -423,7 +423,7 @@ function keptNowPayout(context: PayoutContext, forecast: YearForecast, rows: rea
     label,
     earliestOn: forecast.asOf,
     latestOn: yearEnd,
-    gross: tracedFigure(words.capacity.keptNowPayout, cashNow.largestPayout.amount, 'ledger', [], [keptProfit, cashNow.available]),
+    gross: tracedFigure(names.capacity.keptNowPayout, cashNow.largestPayout.amount, 'ledger', [], [keptProfit, cashNow.available]),
     setsOff: true,
     shortfall: null,
     cashNow,
@@ -436,14 +436,15 @@ function keptNowPayout(context: PayoutContext, forecast: YearForecast, rows: rea
  * tax is withheld from the gross, so the gross is all the cash the payout takes.
  */
 function cashNowFor(context: PayoutContext, forecast: YearForecast, rows: readonly Transaction[], lastComplete: MonthKey | null, gross: Money): CashNow {
+  const { names } = context
   const dueBy = lastDayOf(monthOf(forecast.asOf))
   const taxDue = forecast.cit.history.filter((entry) => entry.outstanding > 0 && entry.obligation.dueOn <= dueBy).map(outstandingFigure)
   const payDue = lastComplete === null ? [] : unpaidPay(context, forecast, lastComplete)
-  const cash = cashOnNewestBooking({ transactions: rows, problems: context.workbook.problems })
-  const fallingDue = { ...summed(words.capacity.fallingDue, [...taxDue, ...payDue], 'ledger'), on: dueBy }
-  const available = summed(words.capacity.cashNow, [cash, deducted(fallingDue)], 'ledger')
+  const cash = cashOnNewestBooking({ transactions: rows, problems: context.workbook.problems }, names)
+  const fallingDue = { ...summed(names.capacity.fallingDue, [...taxDue, ...payDue], 'ledger'), on: dueBy }
+  const available = summed(names.capacity.cashNow, [cash, deducted(fallingDue)], 'ledger')
   const allowed = available.amount < gross ? available.amount : gross
-  const largestPayout = tracedFigure(words.capacity.largestPayout, allowed > 0 ? allowed : ZERO, 'ledger', available.rules, [available])
+  const largestPayout = tracedFigure(names.capacity.largestPayout, allowed > 0 ? allowed : ZERO, 'ledger', available.rules, [available])
   return { cash, fallingDue, available, largestPayout }
 }
 
@@ -471,7 +472,7 @@ function openingEquity(
   yearBefore: () => YearForecast,
 ): { readonly reserves: TracedFigure; readonly retained: TracedFigure } {
   if (forecast.period.first) {
-    return { reserves: tracedFigure(words.capacity.noReserves, ZERO, 'ledger', []), retained: tracedFigure(words.capacity.nothingRetained, ZERO, 'ledger', []) }
+    return { reserves: tracedFigure(names.capacity.noReserves, ZERO, 'ledger', []), retained: tracedFigure(names.capacity.nothingRetained, ZERO, 'ledger', []) }
   }
   const fromTab = equityBroughtForward(workbook.yearEndLines, year)
   if (fromTab !== null) {
@@ -487,13 +488,14 @@ function openingEquity(
         workbook.transactions.filter((row) => row.date <= forecast.asOf),
         workbook,
         prior,
+        names,
       ),
     ),
     prior.profitAfterTax,
   ]
   return {
     reserves: before.reserves,
-    retained: tracedFigure(words.capacity.retainedWithForecast(year), sumMoney(steps.map((step) => step.amount)), 'ledger', rulesOf(steps), steps),
+    retained: tracedFigure(names.capacity.retainedWithForecast(year), sumMoney(steps.map((step) => step.amount)), 'ledger', rulesOf(steps), steps),
   }
 }
 
@@ -502,7 +504,7 @@ function openingEquity(
  * ledger paid out in each year since. The year's planned dividend comes off too once the tab holds the
  * year before, which it is paid from. Null without such a year.
  */
-function keptProfitBefore(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook, paidOutInYear: TracedFigure): TracedFigure | null {
+function keptProfitBefore(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook, paidOutInYear: TracedFigure, names: ForecastNames): TracedFigure | null {
   const closedYears = [...new Set(workbook.yearEndLines.map((line) => line.year))].filter((closed) => closed < year).sort((earlier, later) => later - earlier)
   const [newest] = closedYears.flatMap((closed) => {
     const opening = equityBroughtForward(workbook.yearEndLines, closed + 1)
@@ -512,47 +514,47 @@ function keptProfitBefore(year: number, rows: readonly Transaction[], workbook: 
     return null
   }
   const yearsBetween = Array.from({ length: year - newest.closed - 1 }, (_, offset) => newest.closed + 1 + offset)
-  const paidThisYear = newest.closed === year - 1 ? paidOutInYear : paidOutOfLedger(year, rows, workbook)
-  const steps = [newest.retained, ...yearsBetween.map((between) => deducted(paidOutOfLedger(between, rows, workbook))), deducted(paidThisYear)]
-  return summed(words.capacity.keptProfit(year), steps, 'ledger')
+  const paidThisYear = newest.closed === year - 1 ? paidOutInYear : paidOutOfLedger(year, rows, workbook, names)
+  const steps = [newest.retained, ...yearsBetween.map((between) => deducted(paidOutOfLedger(between, rows, workbook, names))), deducted(paidThisYear)]
+  return summed(names.capacity.keptProfit(year), steps, 'ledger')
 }
 
 /** Profit paid out in the year and the tax on it, read positive, with the dividend the plan still has to come in it. */
-function paidOutIn(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook, forecast: YearForecast): TracedFigure {
-  const fromLedger = paidOutOfLedger(year, rows, workbook)
+function paidOutIn(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook, forecast: YearForecast, names: ForecastNames): TracedFigure {
+  const fromLedger = paidOutOfLedger(year, rows, workbook, names)
   const planned = forecast.plannedDividend
-  return planned === null ? fromLedger : summed(words.capacity.paidAndPlanned(year), [fromLedger, planned.gross], 'ledger')
+  return planned === null ? fromLedger : summed(names.capacity.paidAndPlanned(year), [fromLedger, planned.gross], 'ledger')
 }
 
 /** Profit the ledger paid out in the year and the tax on it, read positive. */
-function paidOutOfLedger(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook): TracedFigure {
+function paidOutOfLedger(year: number, rows: readonly Transaction[], workbook: HrDooWorkbook, names: ForecastNames): TracedFigure {
   const slugs = categoriesWithRole(workbook.categories, PACK_ROLES.profitDistribution)
   const paid = rows.filter((row) => slugs.includes(row.category) && yearOf(row.date) === year)
   return withDrill(
-    tracedFigure(words.capacity.paidOutIn(year), negateMoney(sumMoney(paid.map((row) => row.amount))), 'ledger', []),
+    tracedFigure(names.capacity.paidOutIn(year), negateMoney(sumMoney(paid.map((row) => row.amount))), 'ledger', []),
     drillToTransactions({ period: { preset: 'year', year }, categories: slugs }),
   )
 }
 
 /** The share capital from the latest year-end tab before the year, else the statutory minimum. */
-function shareCapitalOf(workbook: HrDooWorkbook, year: number, rules: RuleSource): TracedFigure {
+function shareCapitalOf(workbook: HrDooWorkbook, year: number, names: ForecastNames, rules: RuleSource): TracedFigure {
   const filed = filedShareCapital(workbook.yearEndLines, year - 1)
   if (filed !== null) {
-    return tracedFigure(words.capacity.shareCapitalAt(filed.year), filed.amount, 'accountant', [])
+    return tracedFigure(names.capacity.shareCapitalAt(filed.year), filed.amount, 'accountant', [])
   }
   const minimum = rules('hr.ztd.min-share-capital', civilDate(year, 12, 31))
-  return tracedFigure(words.capacity.minimumCapital, minimum.value.minimumShareCapital.cents, 'ledger', [minimum.citation])
+  return tracedFigure(names.capacity.minimumCapital, minimum.value.minimumShareCapital.cents, 'ledger', [minimum.citation])
 }
 
 /** What the grants' clawback terms put at risk on a day, each grant with the last day its amount applies. */
-function clawbackOn(workbook: HrDooWorkbook, on: CivilDate): TracedFigure {
+function clawbackOn(workbook: HrDooWorkbook, on: CivilDate, names: ForecastNames): TracedFigure {
   const steps = workbook.grants.flatMap((grant) => {
     const exposure = clawbackExposure(grant, on)
     if (exposure === null) {
       return []
     }
-    const named = { ...exposure.amount, label: words.capacity.clawbackOf(grant.slug, exposure.amount.label) }
-    return [exposure.until === null ? named : { ...named, label: words.capacity.until(named.label), on: exposure.until }]
+    const named = { ...exposure.amount, label: names.capacity.clawbackOf(grant.slug, exposure.amount.label) }
+    return [exposure.until === null ? named : { ...named, label: names.capacity.until(named.label), on: exposure.until }]
   })
-  return { ...summed(words.capacity.atRisk, steps, 'assets'), on }
+  return { ...summed(names.capacity.atRisk, steps, 'assets'), on }
 }

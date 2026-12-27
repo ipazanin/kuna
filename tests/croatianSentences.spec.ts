@@ -689,7 +689,7 @@ describe('the hr-doo screens in Croatian', () => {
   })
 
   it('quotes a typed name inside a sentence and puts a month after a preposition in its case', async () => {
-    const forecast = await inCroatian(() => import('../src/apps/company/packs/hr-doo/domain/forecast/words'))
+    const forecast = await inCroatian(() => import('../src/apps/company/packs/hr-doo/application/forecastWords'))
     const ownerShare = await import('../src/apps/company/owner-share/domain/words')
     const taxes = await import('../src/apps/company/packs/hr-doo/presentation/taxes/words')
     const overview = await import('../src/apps/company/overview/presentation/words')
@@ -724,7 +724,7 @@ describe('the hr-doo screens in Croatian', () => {
   })
 
   it('words a payment after a name so that no gender is needed', async () => {
-    const forecast = await inCroatian(() => import('../src/apps/company/packs/hr-doo/domain/forecast/words'))
+    const forecast = await inCroatian(() => import('../src/apps/company/packs/hr-doo/application/forecastWords'))
     const pack = await import('../src/apps/company/packs/hr-doo/presentation/words')
 
     expect(pack.words.citObligations.paidRows('Payroll contributions')).toBe('Payroll contributions, uplate, otvori stavke')

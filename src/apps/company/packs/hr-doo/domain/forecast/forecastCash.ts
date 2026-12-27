@@ -20,7 +20,7 @@ import type { MatchedCitObligation } from '../cit/matchCitPayments'
 import { PACK_ROLES } from '../packRoles'
 import { deducted, summed, tracedFigure } from '../payroll/payrollArithmetic'
 import type { CategoryForecast, ForecastCalendar, ForecastLine, ForecastMonth } from './forecastLines'
-import { words } from './words'
+import type { ForecastNames } from './forecastNames'
 
 /** What moves the cash, each in the month it is paid or received. */
 export type CashKind = 'open-invoices' | 'vat' | 'revenue' | 'costs' | 'purchases' | 'dividend' | 'corporate-tax' | 'carried-revenue' | 'carried-costs'
@@ -78,14 +78,13 @@ export interface CashInputs {
   readonly paymentLag: PaymentLag
   /** The year before's projection, for a year the ledger has not reached. Null before the first tax period. */
   readonly carried: () => CashProjection | null
+  readonly names: ForecastNames
 }
-
-const KIND_LABELS: Readonly<Record<CashKind, string>> = words.cash.kinds
 
 const KIND_ORDER: readonly CashKind[] = ['carried-revenue', 'carried-costs', 'open-invoices', 'vat', 'revenue', 'costs', 'purchases', 'dividend', 'corporate-tax']
 
 /** The median days from issue to payment of every invoice paid so far, or a day when none is, so the revenue of a month comes in the month after. */
-export function paymentLagOf(known: HrDooWorkbook): PaymentLag {
+export function paymentLagOf(known: HrDooWorkbook, names: ForecastNames): PaymentLag {
   const receivables = receivablesOf(known)
   const medianDays = medianInWholeDays(
     daysToPaid(
@@ -93,7 +92,7 @@ export function paymentLagOf(known: HrDooWorkbook): PaymentLag {
       null,
     ),
   )
-  return medianDays === null ? { days: 1, label: words.cash.noInvoicePaid } : { days: medianDays, label: words.cash.clientsPay(medianDays) }
+  return medianDays === null ? { days: 1, label: names.cash.noInvoicePaid } : { days: medianDays, label: names.cash.clientsPay(medianDays) }
 }
 
 /**
@@ -107,24 +106,24 @@ export function paymentLagOf(known: HrDooWorkbook): PaymentLag {
  * paid twice.
  */
 export function cashProjection(inputs: CashInputs): CashProjection {
-  const { year, calendar, known } = inputs
+  const { year, calendar, known, names } = inputs
   const months = calendar.months
   const december = monthKey(year, 12)
   const balanceAt = (month: MonthKey): TracedFigure => {
     const cash = latestBalances({ transactions: known.transactions.filter((row) => row.date <= lastDayOf(month)), problems: known.problems }).cashOnHand
-    return withDrill(tracedFigure(words.cash.atMonthEnd(monthLabel(month)), cash.amount, 'ledger', []), cash.drill)
+    return withDrill(tracedFigure(names.cash.atMonthEnd(monthLabel(month)), cash.amount, 'ledger', []), cash.drill)
   }
   if (calendar.lastComplete !== null && calendar.lastComplete >= december) {
     const ledgerMonths = months.map((month): CashMonth => ({ month, basis: 'ledger', closing: balanceAt(month) }))
-    const atYearEnd = { ...(ledgerMonths[11] as CashMonth).closing, label: words.cash.atYearEnd(year) }
+    const atYearEnd = { ...(ledgerMonths[11] as CashMonth).closing, label: names.cash.atYearEnd(year) }
     const decemberRevenue = (inputs.revenue.months[11] as ForecastMonth).figure
-    const receivableAtYearEnd = tracedFigure(words.cash.receivedAfter(year), decemberRevenue.amount, decemberRevenue.basis, decemberRevenue.rules, [decemberRevenue])
+    const receivableAtYearEnd = tracedFigure(names.cash.receivedAfter(year), decemberRevenue.amount, decemberRevenue.basis, decemberRevenue.rules, [decemberRevenue])
     return { months: ledgerMonths, atYearEnd, receivableAtYearEnd, later: [] }
   }
 
   const runsInYear = calendar.running !== null && yearOfMonth(calendar.running) === year
   const opensIn = runsInYear ? (calendar.running as MonthKey) : monthKey(year, 1)
-  const start = runsInYear ? cashOnNewestBooking(known) : carriedStart(inputs)
+  const start = runsInYear ? cashOnNewestBooking(known, names) : carriedStart(inputs)
   const events = [...(runsInYear ? nowEvents(inputs, opensIn) : carriedEvents(inputs)), ...forecastEvents(inputs, opensIn, runsInYear)]
   const inYear = events.filter((event) => event.month <= december)
   const later = events.filter((event) => event.month > december)
@@ -137,25 +136,25 @@ export function cashProjection(inputs: CashInputs): CashProjection {
     const flows = KIND_ORDER.flatMap((kind) =>
       grouped(
         inYear.filter((event) => event.month === month && event.kind === kind),
-        kind,
+        names.cash.kinds[kind],
       ),
     )
     const closing = summed(
-      words.cash.atMonthEndForecast(monthLabel(month)),
-      [{ ...previous, label: month === opensIn ? previous.label : words.cash.atMonthEnd(monthLabel(addMonths(month, -1))) }, ...flows],
+      names.cash.atMonthEndForecast(monthLabel(month)),
+      [{ ...previous, label: month === opensIn ? previous.label : names.cash.atMonthEnd(monthLabel(addMonths(month, -1))) }, ...flows],
       'ledger',
     )
     previous = closing
     return { month, basis: 'forecast', closing }
   })
   const atYearEnd = summed(
-    words.cash.atYearEndForecast(year),
+    names.cash.atYearEndForecast(year),
     [
       start,
       ...KIND_ORDER.flatMap((kind) =>
         grouped(
           inYear.filter((event) => event.kind === kind),
-          kind,
+          names.cash.kinds[kind],
         ),
       ),
     ],
@@ -165,32 +164,32 @@ export function cashProjection(inputs: CashInputs): CashProjection {
   return {
     months: projected,
     atYearEnd,
-    receivableAtYearEnd: summed(words.cash.receivedAfter(year), receivedLater, 'ledger'),
+    receivableAtYearEnd: summed(names.cash.receivedAfter(year), receivedLater, 'ledger'),
     later,
   }
 }
 
 /** The bank balance on the newest booking, named with its day. */
-export function cashOnNewestBooking(book: CashBook): TracedFigure {
+export function cashOnNewestBooking(book: CashBook, names: ForecastNames): TracedFigure {
   const { cashOnHand } = latestBalances(book)
-  return withDrill({ ...tracedFigure(words.cash.cashOn, cashOnHand.amount, 'ledger', []), on: newestBookingOf(book.transactions) }, cashOnHand.drill)
+  return withDrill({ ...tracedFigure(names.cash.cashOn, cashOnHand.amount, 'ledger', []), on: newestBookingOf(book.transactions) }, cashOnHand.drill)
 }
 
-function grouped(events: readonly CashEvent[], kind: CashKind): TracedFigure[] {
+function grouped(events: readonly CashEvent[], label: string): TracedFigure[] {
   return events.length === 0
     ? []
     : [
         summed(
-          KIND_LABELS[kind],
+          label,
           events.map((event) => event.figure),
           'ledger',
         ),
       ]
 }
 
-function carriedStart({ year, carried }: CashInputs): TracedFigure {
+function carriedStart({ year, carried, names }: CashInputs): TracedFigure {
   const before = carried()
-  return before === null ? tracedFigure(words.cash.nothingBefore(year), ZERO, 'ledger', []) : before.atYearEnd
+  return before === null ? tracedFigure(names.cash.nothingBefore(year), ZERO, 'ledger', []) : before.atYearEnd
 }
 
 /** What the year before left to receive and to pay, in the month it lands. */
@@ -200,29 +199,29 @@ function carriedEvents({ year, carried }: CashInputs): CashEvent[] {
 }
 
 /** On the newest booking: the invoices still open, as their clients pay, and the VAT position, settled the month after. */
-function nowEvents({ known, asOf, vatPosition, paymentLag }: CashInputs, running: MonthKey): CashEvent[] {
+function nowEvents({ known, asOf, vatPosition, paymentLag, names }: CashInputs, running: MonthKey): CashEvent[] {
   const receivables = receivablesOf(known)
   const open = receivables.clients.flatMap((client) => client.invoices.filter((matched) => matched.remaining > 0))
   const invoices = open.map((matched): CashEvent => {
     const expected = addDays(matched.invoice.issued, paymentLag.days)
     const on = expected > asOf ? expected : addDays(asOf, 1)
-    return { month: monthOf(on), kind: 'open-invoices', figure: { ...tracedFigure(words.cash.invoiceExpected(matched.invoice.number), matched.remaining, 'invoices', []), on } }
+    return { month: monthOf(on), kind: 'open-invoices', figure: { ...tracedFigure(names.cash.invoiceExpected(matched.invoice.number), matched.remaining, 'invoices', []), on } }
   })
-  return [...invoices, { month: addMonths(running, 1), kind: 'vat', figure: { ...vatPosition, label: KIND_LABELS.vat } }]
+  return [...invoices, { month: addMonths(running, 1), kind: 'vat', figure: { ...vatPosition, label: names.cash.kinds.vat } }]
 }
 
 function forecastEvents(inputs: CashInputs, opensIn: MonthKey, runsInYear: boolean): CashEvent[] {
   return [...revenueEvents(inputs), ...costEvents(inputs), ...purchaseEvents(inputs), ...dividendEvents(inputs), ...taxEvents(inputs, opensIn, runsInYear)]
 }
 
-function revenueEvents({ revenue, paymentLag }: CashInputs): CashEvent[] {
+function revenueEvents({ revenue, paymentLag, names }: CashInputs): CashEvent[] {
   return revenue.months.filter(isForecast).map((entry): CashEvent => {
     const on = addDays(lastDayOf(entry.month), paymentLag.days)
-    return { month: monthOf(on), kind: 'revenue', figure: { ...tracedFigure(words.cash.revenueExpected(monthLabel(entry.month)), entry.figure.amount, entry.figure.basis, [], [entry.figure]), on } }
+    return { month: monthOf(on), kind: 'revenue', figure: { ...tracedFigure(names.cash.revenueExpected(monthLabel(entry.month)), entry.figure.amount, entry.figure.basis, [], [entry.figure]), on } }
   })
 }
 
-function costEvents({ calendar, categories }: CashInputs): CashEvent[] {
+function costEvents({ calendar, categories, names }: CashInputs): CashEvent[] {
   return categories.flatMap(({ category, forecast }) => {
     const arrears = category.roles.includes(PACK_ROLES.arrears)
     const name = displayName(category.slug, category.label)
@@ -231,7 +230,7 @@ function costEvents({ calendar, categories }: CashInputs): CashEvent[] {
       if (amount === 0) {
         return []
       }
-      const label = words.cash.cost(name, monthLabel(entry.month), arrears)
+      const label = names.cash.cost(name, monthLabel(entry.month), arrears)
       return [{ month: arrears ? addMonths(entry.month, 1) : entry.month, kind: 'costs', figure: tracedFigure(label, amount, entry.figure.basis, [], [entry.figure]) }]
     })
   })

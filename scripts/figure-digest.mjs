@@ -86,7 +86,7 @@ import { accumulatedDepreciationOn, bookValueOn } from '../src/apps/company/pack
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity.ts'
 import { effectiveTaxRate } from '../src/apps/company/packs/hr-doo/domain/effectiveTaxRate.ts'
 import { forecastNeed, forecastYear, planDefaults } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear.ts'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words.ts'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords.ts'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual.ts'
 import { clawbackExposure, deferredOn, grantResiduals } from '../src/apps/company/packs/hr-doo/domain/grants/grantRelease.ts'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart.ts'
@@ -470,7 +470,7 @@ if (companyAsked) {
     group(`year.${year}.forecast`, () => {
       if (forecastWaits !== null) return { needs: forecastWaits }
       const forecast = forecastOf(year)
-      return [forecast, dividendCapacity(year, forecast, books, FORECAST_NAMES), planAgainstActual(forecast), planDefaults(books, year, asOf, FORECAST_NAMES)]
+      return [forecast, dividendCapacity(year, forecast, books, FORECAST_NAMES), planAgainstActual(forecast, FORECAST_NAMES), planDefaults(books, year, asOf, FORECAST_NAMES)]
     })
     group(`year.${year}.pay-scenarios`, () => {
       const need = payScenariosNeed(books)

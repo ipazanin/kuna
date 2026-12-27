@@ -5,7 +5,7 @@ import { HR_DOO_ASSISTANT } from '../src/apps/company/packs/hr-doo/assistant/hrD
 import { effectiveTaxRate } from '../src/apps/company/packs/hr-doo/domain/effectiveTaxRate'
 import type { Employee } from '../src/apps/company/packs/hr-doo/domain/employees/employees'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import * as hrDooKinds from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { HR_DOO, hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'

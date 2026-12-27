@@ -58,17 +58,21 @@ export function categoryForecasts(
     const handedOver = handover !== null && isOwnerPayCost(category)
     const fromPlan = (month: MonthKey) => (isPlanKeyword(category.slug) ? null : plannedFigure(category.slug, month, label, category.bucket === 'income' ? 1 : -1))
     const lastActual = handedOver ? handover.lastActual : categoryLastActual(category, calendar, shares)
-    const forecast = forecastLine(calendar, {
-      label,
-      basis: 'ledger',
-      lastActual,
-      actual,
-      planned: (month) => (handedOver && (lastActual === null || month > lastActual) ? tracedFigure(names.setByScenario(label, monthLabel(month)), ZERO, 'plan', []) : fromPlan(month)),
-      paidAhead: (month) => (category.roles.includes(PACK_ROLES.prepaidAnnual) && shares.has(shareKey(category.slug, month)) ? actual(month) : null),
-      comparison: fromPlan,
-      averagedMonths: arrears ? ARREARS_AVERAGED_MONTHS : AVERAGED_MONTHS,
-      oneOff: isOneOffCost(category),
-    })
+    const forecast = forecastLine(
+      calendar,
+      {
+        label,
+        basis: 'ledger',
+        lastActual,
+        actual,
+        planned: (month) => (handedOver && (lastActual === null || month > lastActual) ? tracedFigure(names.setByScenario(label, monthLabel(month)), ZERO, 'plan', []) : fromPlan(month)),
+        paidAhead: (month) => (category.roles.includes(PACK_ROLES.prepaidAnnual) && shares.has(shareKey(category.slug, month)) ? actual(month) : null),
+        comparison: fromPlan,
+        averagedMonths: arrears ? ARREARS_AVERAGED_MONTHS : AVERAGED_MONTHS,
+        oneOff: isOneOffCost(category),
+      },
+      names,
+    )
     return { category, line: category.bucket === 'income' ? incomeLineOf(category, year, known.yearEndLines) : costLineOf(category, year, known.yearEndLines), forecast }
   })
 }

@@ -25,7 +25,7 @@ import {
 import { presentedWorkbook } from '../src/apps/company/transactions/domain/presentedWorkbook'
 import { categorise } from '../src/apps/company/rules/domain/categorise'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual'
 import { ruleCoverage } from '../src/apps/company/rules/domain/ruleCoverage'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
@@ -221,7 +221,7 @@ describe('fake workbook', () => {
     expect(forecast.ownerPay?.salaryDropped).toEqual([])
     expect(forecast.plannedAssets.map((asset) => asset.name)).toEqual(['Replacement laptop, planned'])
     expect(forecast.plannedDividend?.month).toBe('2027-06')
-    expect(planAgainstActual(forecastYear(inBrowser, 2026, asOf, FORECAST_NAMES)).map((line) => line.key)).toContain('ai-services')
+    expect(planAgainstActual(forecastYear(inBrowser, 2026, asOf, FORECAST_NAMES), FORECAST_NAMES).map((line) => line.key)).toContain('ai-services')
   })
 
   it('counts every owner pay scenario of the 2027 plan on the Drive books once they keep the director, which the plain Drive books do not', () => {

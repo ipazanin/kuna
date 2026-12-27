@@ -278,21 +278,25 @@ function forecastOne(context: ForecastContext): YearForecast {
   const counted = known.invoices.filter((invoice) => lastActualRevenue !== null && deliveredBy(invoice) <= lastActualRevenue)
   const expected = expectedInvoices(known.billingPlan, counted)
   const clientName = (slug: string) => known.clients.find((client) => client.slug === slug)?.name || slug
-  const revenue = forecastLine(calendar, {
-    label: names.revenueByDelivery,
-    basis: 'invoices',
-    lastActual: lastActualRevenue,
-    actual: (month) => deliveredIn(yearOfMonth(month)).months.find((entry) => entry.month === month)?.revenue ?? tracedFigure(names.deliveredIn(monthLabel(month)), ZERO, 'invoices', []),
-    planned: (month) =>
-      expectedRevenue(
-        expected.filter((entry) => entry.month === month),
-        month,
-        clientName,
-        names,
-      ),
-    paidAhead: () => null,
-    comparison: (month) => billedPlan(known, month, clientName, names),
-  })
+  const revenue = forecastLine(
+    calendar,
+    {
+      label: names.revenueByDelivery,
+      basis: 'invoices',
+      lastActual: lastActualRevenue,
+      actual: (month) => deliveredIn(yearOfMonth(month)).months.find((entry) => entry.month === month)?.revenue ?? tracedFigure(names.deliveredIn(monthLabel(month)), ZERO, 'invoices', []),
+      planned: (month) =>
+        expectedRevenue(
+          expected.filter((entry) => entry.month === month),
+          month,
+          clientName,
+          names,
+        ),
+      paidAhead: () => null,
+      comparison: (month) => billedPlan(known, month, clientName, names),
+    },
+    names,
+  )
 
   const plannedAssets = plannedAssetsOf(
     known.planLines.filter((line) => line.year <= year && guarded(line) === null),
@@ -329,7 +333,7 @@ function forecastOne(context: ForecastContext): YearForecast {
     'ledger',
   )
   const plannedDividend = plannedDividendOf(usable, calendar, known, asOf, names, rules)
-  const paymentLag = paymentLagOf(known)
+  const paymentLag = paymentLagOf(known, names)
   const cash = cashProjection({
     year,
     calendar,
@@ -343,6 +347,7 @@ function forecastOne(context: ForecastContext): YearForecast {
     vatPosition: vat,
     paymentLag,
     carried: () => (year - 1 < yearOf(registered) ? null : context.forecastOf(year - 1).cash),
+    names,
   })
 
   return {

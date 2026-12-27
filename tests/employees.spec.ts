@@ -11,7 +11,7 @@ import { EMPLOYEE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooK
 import { EMPLOYEE_WRITES } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
 import { payrollMonth } from '../src/apps/company/packs/hr-doo/domain/payroll/payrollMonth'
 import { payScenarios } from '../src/apps/company/packs/hr-doo/domain/scenarios/payScenarios'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import { payState } from '../src/apps/company/packs/hr-doo/presentation/payScenarios/payScenariosView'
 import type { WorkbookRecords } from '../src/apps/company/workbook/domain/readWorkbook'
 import { hrDooPack } from '../src/apps/company/packs/hr-doo/hrDooPack'

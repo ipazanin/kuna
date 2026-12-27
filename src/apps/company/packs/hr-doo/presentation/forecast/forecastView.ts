@@ -22,7 +22,7 @@ import type { CashNow, PayoutOption, PayoutOptionId } from '../../domain/dividen
 import { INCOME_LINES } from '../../domain/accrual/categoryLines'
 import type { ForecastLine, ForecastMonth, LinePart, MonthBasis } from '../../domain/forecast/forecastLines'
 import { forecastNeed, forecastYear } from '../../domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../../domain/forecast/words'
+import { FORECAST_NAMES } from '../../application/forecastWords'
 import { planAgainstActual } from '../../domain/forecast/planAgainstActual'
 import { figureLabel, ruleChips, stepsOf, watchedCitations } from '../tracedFigureView'
 import type { BuildUpStep, RuleChip } from '../yearEnd/LineBuildUp.vue'
@@ -229,7 +229,7 @@ function forecastView(workbook: HrDooWorkbook, year: number, asOf: CivilDate, co
     rules: ruleChips(entry.closing.rules),
   }))
   const { runway } = forecast
-  const compared = planAgainstActual(forecast).map((line): PlanActualView => ({
+  const compared = planAgainstActual(forecast, FORECAST_NAMES).map((line): PlanActualView => ({
     key: line.key,
     label: line.label,
     plan: line.plan.amount,

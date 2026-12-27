@@ -5,8 +5,8 @@ import { isOwnerPayCost } from '../packRoles'
 import { deducted, summed } from '../payroll/payrollArithmetic'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import type { CategoryForecast, ForecastMonth } from './forecastLines'
+import type { ForecastNames } from './forecastNames'
 import type { YearForecast } from './forecastYear'
-import { words } from './words'
 
 export interface PlanActualMonth {
   readonly month: MonthKey
@@ -33,14 +33,15 @@ export interface PlanActualLine {
  * against the billing plan's rows of the month, each category against its plan row, and the owner
  * pay categories together against the plan's owner pay scenarios.
  */
-export function planAgainstActual(forecast: YearForecast): PlanActualLine[] {
+export function planAgainstActual(forecast: YearForecast, names: ForecastNames): PlanActualLine[] {
   const synthetic = new Set(forecast.ownerPay?.lines.map((entry) => entry.category.slug) ?? [])
   const ledgerCategories = forecast.categories.filter((entry) => !synthetic.has(entry.category.slug))
   const revenue = comparedLine(
     'revenue',
-    words.planActual.revenue,
+    names.planActual.revenue,
     false,
     forecast.revenue.months.map((entry) => pair(entry, entry.figure, entry.plan)),
+    names,
   )
   const categories = ledgerCategories.map((entry) => {
     const cost = entry.category.bucket !== 'income'
@@ -49,6 +50,7 @@ export function planAgainstActual(forecast: YearForecast): PlanActualLine[] {
       displayName(entry.category.slug, entry.category.label),
       cost,
       entry.forecast.months.map((month) => pair(month, month.figure, month.plan, cost)),
+      names,
     )
   })
   const ownerPay =
@@ -58,6 +60,7 @@ export function planAgainstActual(forecast: YearForecast): PlanActualLine[] {
           ownerPayLine(
             forecast.ownerPay.lines,
             ledgerCategories.filter((entry) => isOwnerPayCost(entry.category)),
+            names,
           ),
         ]
   return [revenue, ...categories, ...ownerPay].filter((line): line is PlanActualLine => line !== null)
@@ -77,7 +80,7 @@ function pair(entry: ForecastMonth, actual: TracedFigure, plan: TracedFigure | n
 }
 
 /** The plan's owner pay against the owner pay categories the ledger booked, month by month. */
-function ownerPayLine(planned: readonly CategoryForecast[], booked: readonly CategoryForecast[]): PlanActualLine | null {
+function ownerPayLine(planned: readonly CategoryForecast[], booked: readonly CategoryForecast[], names: ForecastNames): PlanActualLine | null {
   const months = (planned[0]?.forecast.months ?? []).map((entry, index): MonthPair | null => {
     const plans = planned.map((line) => (line.forecast.months[index] as ForecastMonth).plan)
     if (!entry.bases.includes('actual') || plans.every((plan) => plan === null)) {
@@ -88,39 +91,39 @@ function ownerPayLine(planned: readonly CategoryForecast[], booked: readonly Cat
       month: entry.month,
       plan: deducted(
         summed(
-          words.planActual.ownerPayPlanned(label),
+          names.planActual.ownerPayPlanned(label),
           plans.filter((plan): plan is TracedFigure => plan !== null),
           'plan',
         ),
       ),
       actual: deducted(
         summed(
-          words.planActual.ownerPayBooked(label),
+          names.planActual.ownerPayBooked(label),
           booked.map((line) => (line.forecast.months[index] as ForecastMonth).figure),
           'ledger',
         ),
       ),
     }
   })
-  return comparedLine('owner-pay', words.planActual.ownerPay, true, months)
+  return comparedLine('owner-pay', names.planActual.ownerPay, true, months, names)
 }
 
-function comparedLine(key: string, label: string, cost: boolean, pairs: readonly (MonthPair | null)[]): PlanActualLine | null {
+function comparedLine(key: string, label: string, cost: boolean, pairs: readonly (MonthPair | null)[], names: ForecastNames): PlanActualLine | null {
   const months = pairs
     .filter((entry): entry is MonthPair => entry !== null)
-    .map((entry): PlanActualMonth => ({ ...entry, difference: summed(words.planActual.actualLessPlanIn(label, monthLabel(entry.month)), [entry.actual, deducted(entry.plan)], 'ledger') }))
+    .map((entry): PlanActualMonth => ({ ...entry, difference: summed(names.planActual.actualLessPlanIn(label, monthLabel(entry.month)), [entry.actual, deducted(entry.plan)], 'ledger') }))
   if (months.length === 0) {
     return null
   }
   const plan = summed(
-    words.planActual.planned(label),
+    names.planActual.planned(label),
     months.map((entry) => entry.plan),
     'plan',
   )
   const actual = summed(
-    words.planActual.fromLedger(label),
+    names.planActual.fromLedger(label),
     months.map((entry) => entry.actual),
     'ledger',
   )
-  return { key, label, cost, months, plan, actual, difference: summed(words.planActual.actualLessPlan(label), [actual, deducted(plan)], 'ledger') }
+  return { key, label, cost, months, plan, actual, difference: summed(names.planActual.actualLessPlan(label), [actual, deducted(plan)], 'ledger') }
 }

@@ -9,7 +9,7 @@ import { COMPANY_FACT_SETTINGS } from '../src/apps/company/packs/hr-doo/domain/c
 import type { TracedRate } from '../src/apps/company/packs/hr-doo/domain/cit/citLiability'
 import type { ForecastLine } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastLines'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { ownerNetWithProfit } from '../src/apps/company/packs/hr-doo/domain/ownerNetWithProfit'
 import type { OwnerNetWithProfit } from '../src/apps/company/packs/hr-doo/domain/ownerNetWithProfit'

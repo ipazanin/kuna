@@ -5,7 +5,7 @@ import type { ComponentDraft } from '../src/apps/company/packs/hr-doo/domain/sce
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import { civil, euros } from './fixtures/ledger'
 import { planLine, planOwnerPay, planPurchase, steadyStudio } from './fixtures/steadyStudio'
 import { director } from './fixtures/employees'

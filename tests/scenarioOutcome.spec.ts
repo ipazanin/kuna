@@ -7,7 +7,7 @@ import type { EmployeeFacts } from '../src/apps/company/packs/hr-doo/domain/payr
 import { tracedFigure } from '../src/apps/company/packs/hr-doo/domain/payroll/payrollArithmetic'
 import { marginalEuro } from '../src/apps/company/packs/hr-doo/domain/scenarios/marginalEuro'
 import { scenarioCompany } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioCompany'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import type { ScenarioCompany } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioCompany'
 import { scenarioOutcome } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioOutcome'
 import type { ScenarioOutcome, ScenarioWarning } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioOutcome'

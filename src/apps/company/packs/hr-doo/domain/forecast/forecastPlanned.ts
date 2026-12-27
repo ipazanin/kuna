@@ -47,14 +47,18 @@ export function ownerPayForecast(
   const lineOf = (slug: string, label: string, line: CategoryForecast['line'], monthly: (month: MonthKey) => TracedFigure): CategoryForecast => ({
     category: { slug, label, family: 'owner-pay', bucket: 'owner-pay', colour: BUCKET_COLOUR, roles: arrears ? [PACK_ROLES.arrears] : [], vat: 'none', ownerShare: null },
     line,
-    forecast: forecastLine(calendar, {
-      label,
-      basis: 'plan',
-      lastActual: handover.lastActual,
-      actual: (month) => tracedFigure(names.onOwnerPayCategories(label, monthLabel(month)), ZERO, 'plan', []),
-      planned: (month) => deducted(monthly(month)),
-      paidAhead: () => null,
-    }),
+    forecast: forecastLine(
+      calendar,
+      {
+        label,
+        basis: 'plan',
+        lastActual: handover.lastActual,
+        actual: (month) => tracedFigure(names.onOwnerPayCategories(label, monthLabel(month)), ZERO, 'plan', []),
+        planned: (month) => deducted(monthly(month)),
+        paidAhead: () => null,
+      },
+      names,
+    ),
   })
   const salary = lineOf('owner-pay-scenario-salary', names.salaryFrom(named), 'personnel-costs', (month) => {
     const paid = pay.payroll.find((entry) => entry.workedMonth === month)
@@ -120,7 +124,7 @@ export function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastC
   const taxRule = rules('hr.pit.dividend', firstDayOf(month))
   const tax = tracedFigure(names.dividendTax(percentText(taxRule.value.rate.basisPoints)), moneyAt(gross.amount, taxRule.value.rate.basisPoints), 'plan', [taxRule.citation], [gross])
   const net = summed(names.dividendNet, [gross, deducted(tax)], 'plan')
-  const owed = owedByOwnerOn(known, asOf)
+  const owed = owedByOwnerOn(known, asOf, names)
   const setOff = tracedFigure(names.setOff, net.amount < owed.amount ? net.amount : owed.amount, 'plan', [], [net, owed])
   return { line, month, gross, tax, setOff, cashOut: summed(names.cashOut, [tax, net, deducted(setOff)], 'plan') }
 }

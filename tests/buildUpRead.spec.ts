@@ -4,7 +4,7 @@ import { drillToTransactions } from '../src/apps/company/filters/domain/drillTar
 import { HR_DOO_TRACE_RULES, figureTraceOf } from '../src/apps/company/packs/hr-doo/assistant/buildUpRead'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
-import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/application/forecastWords'
 import { payScenarios } from '../src/apps/company/packs/hr-doo/domain/scenarios/payScenarios'
 import { RULES, RULES_CHECKED_SINCE, citedVersion } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
 import { NAMES_A_PARTY } from '../src/apps/company/packs/hr-doo/ruleset/tracedFigure'
