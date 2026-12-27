@@ -34,6 +34,7 @@ import {
   fakeWorkbookDocument,
   fakeWorkbookDocumentBeforeItems,
   itemOfLedgerRow,
+  longNamedAsset,
   withDirector,
   withOlderInterestCategory,
   withPaymentsMatched,
@@ -94,6 +95,11 @@ function withAccountNamedTwice(document: WorkbookDocument): WorkbookDocument {
   return { ...document, records: { ...document.records, account: [...accounts, { account: 'main', ...NAMED_TWICE_ACCOUNT, sources: 'by-hand' }] } }
 }
 
+/** The books with a third asset whose name is too long for a phone card's line. */
+function withLongNamedAsset(document: WorkbookDocument): WorkbookDocument {
+  return { ...document, records: { ...document.records, 'hr-doo.asset': [...(document.records['hr-doo.asset'] ?? []), longNamedAsset()] } }
+}
+
 /**
  * The books with nothing left on Categories to sort but what was dismissed. Each category with no tax class takes the roles of the
  * starting category of its short name, or else of the first one in its bucket, and the offer of every starting category the books
@@ -141,6 +147,7 @@ const CHANGES_BY_SUFFIX: readonly (readonly [suffix: string, change: DocumentCha
   ['owner-pay-counted', withDirector],
   ['named-twice', withAccountNamedTwice],
   ['only-dismissed', withOnlyDismissedToSort],
+  ['long-asset', withLongNamedAsset],
 ]
 
 /** The change a variant makes to give the books the shape older books had, by the end of its name. */
@@ -172,7 +179,7 @@ function changedBy(changes: readonly (readonly [suffix: string, change: Document
  * ends in `owner-pay-counted` keeps the director on the employees tab, so every owner pay scenario of the 2027 plan is counted and the plan's owner pay categories are disabled, and one that
  * ends in `category-move` adds plan rows a category's move joins or cannot change, and one that ends in `named-twice` adds a second account under the main account's short name. One that ends in `only-dismissed`
  * gives every category a tax class and dismisses every starting category the books lack, so Categories to sort lists only what was
- * dismissed. One that ends in `donations` adds a donation above its cap and a
+ * dismissed. One that ends in `long-asset` adds a third asset whose name is too long for a phone card's line. One that ends in `donations` adds a donation above its cap and a
  * sponsorship to a listed club, each in a category of its class. The books keep every row's money on the items tab, but for a variant
  * that ends in `no-row-ids`, which holds books from before items and from before every ledger row had an id, and one that ends in
  * `refused-splits`, which holds books from before items with two splits the guards refuse.

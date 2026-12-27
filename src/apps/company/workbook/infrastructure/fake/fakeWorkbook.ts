@@ -348,6 +348,18 @@ export const FAKE_BANK = 'Example banka'
 /** The IBAN and made-up bank of the second account the `named-twice` fake keeps under the main account's short name. */
 export const NAMED_TWICE_ACCOUNT = { iban: 'XX00FAKE0000000000000003', bank: 'Druga primjer banka' } as const
 
+/** The third asset the `long-asset` fake adds, whose name is too long for a phone card's line, with no ledger reference to find its payment by. */
+export function longNamedAsset(): RecordFields {
+  return recordFields({
+    asset: 'Height-adjustable standing desk ErgoLift-Pro-X2000 with twin monitor arms and under-desk cable tray',
+    bought: '2026-03-09',
+    in_use: '2026-03-16',
+    cost_net: money(1890.4),
+    group: 'equipment',
+    [ID_FIELD]: fixedIdOf(FIXED_IDS['hr-doo.asset']!, 2),
+  })
+}
+
 /**
  * The owner advances with the staff's after them, which books on the items tab keep open. Books from before items leave them out,
  * since their matching on every read would pay an open advance with the parking fee refund that no advance accounts for.

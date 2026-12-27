@@ -5,6 +5,7 @@
  */
 
 import { en as packEnglish } from '../../src/apps/company/packs/hr-doo/presentation/words.ts'
+import { longNamedAsset } from '../../src/apps/company/workbook/infrastructure/fake/fakeWorkbook.ts'
 import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { delay, pressSelector } from './pressing.mjs'
 import { eurosIn, fieldIn, percentIn, rowGone, rowNamed } from './companyFlows.mjs'
@@ -390,6 +391,39 @@ export function assetFlowIn(language) {
 }
 
 export const assetFlow = assetFlowIn('en')
+
+/**
+ * Assets on the `long-asset` books, whose third asset has a name too long for a phone card's line: the register lists it, and its
+ * card or row opens its page at the same address on every run, whose title carries the whole name. Each shot's
+ * page checks fail a card or a page the name pushes wider than the screen.
+ */
+export function longAssetNameFlowIn(language) {
+  const asset = longNamedAsset()
+  const name = String(asset.asset)
+  const route = `#/company/asset?asset=${asset.id}`
+  return async (page, { press, shoot: shootAs }) => {
+    const shoot = (shot) => shootAs(language === 'en' ? shot : `${shot}-${language}`)
+    const collapsedRegister = '[data-card="year.asset-register"][data-collapsed="true"] [data-testid="card-toggle"]'
+    await page.waitForSelector('[data-card="year.asset-register"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the Assets tab shows no asset register')
+    })
+    if ((await page.$(collapsedRegister)) !== null) await pressSelector(page, press, collapsedRegister)
+    await elementSays(page, '[data-testid="asset-register"]', [name], 'the asset register does not list the asset with the long name')
+    await shootAt(page, shoot, '[data-card="year.asset-register"]', 'asset-register-long-name', { block: 'start' })
+
+    const opener = await page.evaluateHandle((wanted) => [...document.querySelectorAll('[data-testid="asset-register"] a')].find((link) => link.textContent?.trim() === wanted) ?? null, name)
+    if (opener.asElement() === null) throw new Error('the asset with the long name has no link in the register')
+    await opener.evaluate((link) => link.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(opener)
+    await page.waitForSelector('[data-testid="asset-page"] [data-testid="asset-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the long name in the register opened no asset page')
+    })
+    if (!page.url().endsWith(route)) throw new Error(`the long name in the register opened ${page.url()}, not ${route}`)
+    await screenTitled(page, name)
+    await shootAt(page, shoot, '[data-testid="asset-page"]', 'asset-page-long-name', { block: 'start' })
+  }
+}
 
 /** On Year's Assets tab, the depreciation card's first year, reached by Tab, draws its focus ring inside its edge, where the rows beside it cannot cover it. */
 export async function depreciationYearFocusFlow(page, { press, shoot }) {
