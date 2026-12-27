@@ -49,8 +49,8 @@ import CutText from '../../../../../../shared/ui/CutText.vue'
 import RecordRow from '../../../../../../shared/ui/RecordRow.vue'
 
 /**
- * The assets tab with what the books make of each asset: a table where the page has 70rem, and one card per asset below it,
- * where ten columns do not fit. The rules the rates come from are linked under the rows, so each row opens only its asset.
+ * The assets tab with what the books make of each asset: a table where the page has 60rem, which its ten columns need in either
+ * language, and one card per asset below it. The rules the rates come from are linked under the rows, so each row opens only its asset.
  */
 const props = defineProps<{
   lines: readonly AssetLine[]
@@ -59,15 +59,15 @@ const props = defineProps<{
   today: string
 }>()
 
-const tableFits = roomAtLeast(70)
+const tableFits = roomAtLeast(60)
 const rateRules = computed(() => chipsOf(props.lines.map((line) => line.rateRule)))
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <div v-if="!tableFits" class="flex flex-col gap-2">
-      <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="asset-register">
-        <RecordRow v-for="line in lines" :key="line.key" as="li" :to="line.to" class="rounded-control border border-default px-3 py-2.5">
+      <ul class="grid grid-cols-1 gap-2 @2xl:grid-cols-2" data-testid="asset-register">
+        <RecordRow v-for="line in lines" :key="line.key" as="li" :to="line.to" class="rounded-control border border-default px-3 py-2.5 @2xl:odd:last:col-span-2">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <DrillLink kind="record" :to="line.to" :label="words.register.openAsset(line.name)" class="block type-card-title">
@@ -154,7 +154,7 @@ const rateRules = computed(() => chipsOf(props.lines.map((line) => line.rateRule
             <td class="text-end"><MoneyText :cents="line.accumulated" /></td>
             <td class="text-end">
               <MoneyText :cents="line.bookValue" class="text-highlighted" />
-              <span v-if="line.gone" class="block type-caption">{{ line.gone }}</span>
+              <span v-if="line.gone" class="cell-wraps block type-caption">{{ line.gone }}</span>
             </td>
             <td class="cell-wraps text-toned">
               <span v-if="line.fundedBy" class="identifier">{{ line.fundedBy }}</span

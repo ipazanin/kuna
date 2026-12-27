@@ -392,10 +392,30 @@ export function assetFlowIn(language) {
 
 export const assetFlow = assetFlowIn('en')
 
+/** While the asset register shows its cards, each row of cards spans the list, so an odd last card leaves no empty half beside it. */
+async function assetCardRowsSpanTheList(page) {
+  const gaps = await page.$eval('[data-card="year.asset-register"]', (card) => {
+    const list = card.querySelector('ul[data-testid="asset-register"]')
+    if (list === null) return []
+    const listBox = list.getBoundingClientRect()
+    const rows = []
+    for (const asset of list.children) {
+      const box = asset.getBoundingClientRect()
+      const row = rows.find((candidate) => Math.abs(candidate.top - box.top) <= 1)
+      if (row === undefined) rows.push({ top: box.top, left: box.left, right: box.right, cards: 1 })
+      else Object.assign(row, { left: Math.min(row.left, box.left), right: Math.max(row.right, box.right), cards: row.cards + 1 })
+    }
+    return rows
+      .filter((row) => Math.abs(row.left - listBox.left) > 1 || Math.abs(row.right - listBox.right) > 1)
+      .map((row) => `a row of ${row.cards} card(s) runs from ${Math.round(row.left - listBox.left)} to ${Math.round(row.right - listBox.left)} px of a ${Math.round(listBox.width)} px list`)
+  })
+  if (gaps.length > 0) throw new Error(`the asset register's cards leave part of their row empty: ${gaps.join(', ')}`)
+}
+
 /**
  * Assets on the `long-asset` books, whose third asset has a name too long for a phone card's line: the register lists it, and its
- * card or row opens its page at the same address on every run, whose title carries the whole name. Each shot's
- * page checks fail a card or a page the name pushes wider than the screen.
+ * card or row opens its page at the same address on every run, whose title carries the whole name. While the register shows
+ * cards, each row of them spans the list. Each shot's page checks fail a card or a page the name pushes wider than the screen.
  */
 export function longAssetNameFlowIn(language) {
   const asset = longNamedAsset()
@@ -409,6 +429,7 @@ export function longAssetNameFlowIn(language) {
     })
     if ((await page.$(collapsedRegister)) !== null) await pressSelector(page, press, collapsedRegister)
     await elementSays(page, '[data-testid="asset-register"]', [name], 'the asset register does not list the asset with the long name')
+    await assetCardRowsSpanTheList(page)
     await shootAt(page, shoot, '[data-card="year.asset-register"]', 'asset-register-long-name', { block: 'start' })
 
     const opener = await page.evaluateHandle((wanted) => [...document.querySelectorAll('[data-testid="asset-register"] a')].find((link) => link.textContent?.trim() === wanted) ?? null, name)
