@@ -175,200 +175,210 @@ function save(): void {
 
 <template>
   <CategoryFilterBar v-model="filters" :roles="modifiers" :tax-classes="classChoices" :shares="shares" :shown="rows.length" :total="drafts.length" :kept="kept" />
-  <div class="relative mx-1 mt-2 overflow-x-auto pb-2 sm:mx-2" data-testid="categories-frame">
-    <table class="data-table editor-table w-full" data-testid="categories-editor">
-      <thead>
-        <tr>
-          <SortableHeader :label="words.categories.columns.category" :model-value="directionOf('category')" @update:model-value="sortBy('category', $event)" />
-          <SortableHeader :label="words.categories.columns.label" :model-value="directionOf('label')" @update:model-value="sortBy('label', $event)" />
-          <SortableHeader :label="words.categories.columns.family" :model-value="directionOf('family')" @update:model-value="sortBy('family', $event)" />
-          <SortableHeader :label="words.categories.columns.bucket" :model-value="directionOf('bucket')" @update:model-value="sortBy('bucket', $event)" />
-          <th scope="col" class="text-start">{{ words.categories.columns.colour }}</th>
-          <th v-if="classes.length > 0" scope="col" class="text-start">{{ words.categories.columns.taxClass }}</th>
-          <SortableHeader :label="words.categories.columns.roles" :model-value="directionOf('roles')" @update:model-value="sortBy('roles', $event)" />
-          <SortableHeader :label="words.categories.columns.vat" :model-value="directionOf('vat')" @update:model-value="sortBy('vat', $event)" />
-          <SortableHeader v-if="shares" :label="words.categories.columns.ownerShare" :model-value="directionOf('ownerShare')" @update:model-value="sortBy('ownerShare', $event)" />
-          <th scope="col">
-            <span class="sr-only">{{ words.categories.columns.delete }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-if="rows.length === 0 && drafts.length > 0">
-          <td :colspan="8 + (shares ? 1 : 0) + (classes.length > 0 ? 1 : 0)" class="py-6 text-muted" data-testid="no-category-matches">
-            {{ words.categories.noMatch }}
-            <UButton :label="words.categories.clearFilters" color="neutral" variant="link" size="sm" class="inline-target" @click="filters = NO_FILTERS" />
-          </td>
-        </tr>
-        <tr v-for="{ index, draft, taxClass, help } in rows" :key="draft.saved ?? `new-${index}`" :data-position="index" data-testid="category-row">
-          <td>
-            <UInput
-              :model-value="draft.category"
-              :disabled="locked(draft)"
-              :title="locked(draft) ? inUse(draft) : undefined"
-              :color="errors.get(index)?.category ? 'error' : 'neutral'"
-              :highlight="Boolean(errors.get(index)?.category)"
-              :aria-label="words.categories.columns.category"
-              size="sm"
-              class="w-44"
-              @update:model-value="update(index, 'category', String($event))"
-            />
-            <p v-if="errors.get(index)?.category" class="field-error">{{ errors.get(index)?.category }}</p>
-            <div v-if="draft.saved !== null" class="mt-1 flex flex-wrap gap-x-3">
-              <UButton
-                :to="pageLink(savedSlug(draft))"
-                :label="words.categories.openPage"
-                :aria-label="words.categories.openPageOf(shownName(draft))"
-                :disabled="dirty"
-                :title="dirty ? words.saveBeforeOpen : undefined"
-                color="neutral"
-                variant="link"
-                size="xs"
-                class="p-0 font-normal"
-                data-testid="company-category-open"
-              />
-              <CountLink
-                v-bind="rulesCountLink(ruleCounts.get(savedSlug(draft)) ?? 0, shownName(draft))"
-                :to="rulesLink(savedSlug(draft))"
-                :disabled="dirty"
-                :title="dirty ? words.saveBeforeOpen : undefined"
-              />
-            </div>
-          </td>
-          <td>
-            <UInput
-              :model-value="draft.label"
-              :placeholder="displayName(draft.category)"
-              :title="draft.label === '' ? displayName(draft.category) : undefined"
-              :aria-label="words.categories.columns.label"
-              size="sm"
-              class="w-44"
-              :ui="{ base: 'text-ellipsis' }"
-              @update:model-value="update(index, 'label', String($event))"
-            />
-          </td>
-          <td>
-            <UInput
-              :model-value="draft.family"
-              :color="errors.get(index)?.family ? 'error' : 'neutral'"
-              :highlight="Boolean(errors.get(index)?.family)"
-              :aria-label="words.categories.columns.family"
-              size="sm"
-              class="w-32"
-              @update:model-value="update(index, 'family', String($event))"
-            />
-            <p v-if="errors.get(index)?.family" class="field-error">{{ errors.get(index)?.family }}</p>
-          </td>
-          <td>
-            <USelect
-              :model-value="draft.bucket"
-              :items="bucketItems(draft)"
-              :color="errors.get(index)?.bucket ? 'error' : 'neutral'"
-              :highlight="Boolean(errors.get(index)?.bucket)"
-              :placeholder="draft.bucket || words.categories.choose"
-              :aria-label="words.categories.columns.bucket"
-              size="sm"
-              class="w-52"
-              @update:model-value="update(index, 'bucket', String($event))"
-            />
-            <p v-if="errors.get(index)?.bucket" class="field-error">{{ errors.get(index)?.bucket }}</p>
-            <p v-else-if="hints.get(index)?.bucket" class="field-hint">{{ hints.get(index)?.bucket }}</p>
-          </td>
-          <td>
-            <ColourSwatchPicker
-              :model-value="draft.colour"
-              :title="words.categories.colourOf(shownName(draft))"
-              :blank="{ name: words.categories.bucketColour, token: `--bucket-${bucketTone(draft.bucket)}` }"
-              :note="colourNote(index)"
-              :warning="colourWarning(index)"
-              @update:model-value="update(index, 'colour', pickedColour(draft, $event, stored))"
-            />
-          </td>
-          <td v-if="classes.length > 0">
-            <USelect
-              :model-value="taxClass?.role ?? ''"
-              :items="classItems(draft)"
-              :color="errors.get(index)?.class ? 'error' : 'neutral'"
-              :highlight="Boolean(errors.get(index)?.class)"
-              :placeholder="words.categories.pickClass"
-              :aria-label="words.categories.columns.taxClass"
-              size="sm"
-              class="w-60"
-              :ui="{ value: 'text-clip whitespace-normal text-start' }"
-              data-testid="category-class"
-              @update:model-value="pickClass(index, String($event))"
-            />
-            <p v-if="errors.get(index)?.class" class="field-error">{{ errors.get(index)?.class }}</p>
-            <p v-else-if="hints.get(index)?.class" class="field-hint" data-testid="category-class-hint">{{ hints.get(index)?.class }}</p>
-            <template v-else-if="help !== null">
-              <p class="field-hint" data-testid="category-class-sentence">{{ help.sentence }}</p>
-              <p class="field-hint">
-                <DrillLink kind="record" :to="help.link.to" in-cell>{{ help.link.label }}</DrillLink>
-              </p>
-            </template>
-          </td>
-          <td>
-            <RolesSelect :model-value="modifiersOf(draft)" :known="modifiers" :error="errors.get(index)?.roles" @update:model-value="updateModifiers(index, $event)" />
-            <p v-if="errors.get(index)?.roles" class="field-error">{{ errors.get(index)?.roles }}</p>
-          </td>
-          <td>
-            <USelect
-              :model-value="draft.vat || 'none'"
-              :items="vatItems(draft)"
-              :disabled="taxClass?.vat.length === 1 && !errors.get(index)?.vat && !hints.get(index)?.vat"
-              :color="errors.get(index)?.vat ? 'error' : 'neutral'"
-              :highlight="Boolean(errors.get(index)?.vat)"
-              :aria-label="words.categories.columns.vat"
-              size="sm"
-              class="w-44"
-              data-testid="category-vat"
-              @update:model-value="update(index, 'vat', vatCell(String($event)))"
-            />
-            <p v-if="errors.get(index)?.vat" class="field-error">{{ errors.get(index)?.vat }}</p>
-            <p v-else-if="hints.get(index)?.vat" class="field-hint">{{ hints.get(index)?.vat }}</p>
-            <p v-else-if="taxClass?.vat.length === 1" class="field-hint">{{ words.categories.vatSet }}</p>
-          </td>
-          <td v-if="shares">
-            <template v-if="draft.bucket === 'operating' || draft.ownerShare.trim() !== ''">
+  <div class="mt-2">
+    <div class="relative mx-1 overflow-x-auto pb-2 sm:mx-2" data-testid="categories-frame">
+      <table class="data-table editor-table w-full" data-testid="categories-editor">
+        <thead>
+          <tr>
+            <SortableHeader :label="words.categories.columns.category" :model-value="directionOf('category')" @update:model-value="sortBy('category', $event)" />
+            <SortableHeader :label="words.categories.columns.label" :model-value="directionOf('label')" @update:model-value="sortBy('label', $event)" />
+            <SortableHeader :label="words.categories.columns.family" :model-value="directionOf('family')" @update:model-value="sortBy('family', $event)" />
+            <SortableHeader :label="words.categories.columns.bucket" :model-value="directionOf('bucket')" @update:model-value="sortBy('bucket', $event)" />
+            <th scope="col" class="text-start">{{ words.categories.columns.colour }}</th>
+            <th v-if="classes.length > 0" scope="col" class="text-start">{{ words.categories.columns.taxClass }}</th>
+            <SortableHeader :label="words.categories.columns.roles" :model-value="directionOf('roles')" @update:model-value="sortBy('roles', $event)" />
+            <SortableHeader :label="words.categories.columns.vat" :model-value="directionOf('vat')" @update:model-value="sortBy('vat', $event)" />
+            <SortableHeader v-if="shares" :label="words.categories.columns.ownerShare" :model-value="directionOf('ownerShare')" @update:model-value="sortBy('ownerShare', $event)" />
+            <th scope="col">
+              <span class="sr-only">{{ words.categories.columns.delete }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="rows.length === 0 && drafts.length > 0">
+            <td :colspan="8 + (shares ? 1 : 0) + (classes.length > 0 ? 1 : 0)" class="py-6 text-muted" data-testid="no-category-matches">
+              {{ words.categories.noMatch }}
+              <UButton :label="words.categories.clearFilters" color="neutral" variant="link" size="sm" class="inline-target" @click="filters = NO_FILTERS" />
+            </td>
+          </tr>
+          <tr v-for="{ index, draft, taxClass, help } in rows" :key="draft.saved ?? `new-${index}`" :data-position="index" data-testid="category-row">
+            <td>
               <UInput
-                :model-value="draft.ownerShare"
-                :color="errors.get(index)?.ownerShare ? 'error' : 'neutral'"
-                :highlight="Boolean(errors.get(index)?.ownerShare)"
-                inputmode="numeric"
-                :aria-label="words.categories.shareLabel"
+                :model-value="draft.category"
+                :disabled="locked(draft)"
+                :title="locked(draft) ? inUse(draft) : undefined"
+                :color="errors.get(index)?.category ? 'error' : 'neutral'"
+                :highlight="Boolean(errors.get(index)?.category)"
+                :aria-label="words.categories.columns.category"
                 size="sm"
-                class="w-24"
-                data-testid="category-owner-share"
-                @update:model-value="update(index, 'ownerShare', String($event))"
-              >
-                <template #trailing><span class="text-muted">%</span></template>
-              </UInput>
-              <p v-if="errors.get(index)?.ownerShare" class="field-error">{{ errors.get(index)?.ownerShare }}</p>
-            </template>
-            <span v-else class="inline-block px-2 py-1 text-muted" :title="words.fields.onlyOperating">–</span>
-          </td>
-          <td>
-            <UButton
-              icon="i-lucide-trash-2"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :disabled="locked(draft) && dirty"
-              :title="locked(draft) && dirty ? words.saveBeforeDelete : undefined"
-              :aria-label="words.categories.deleteName(shownName(draft))"
-              data-testid="remove-category"
-              @click="remove(index)"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5" :class="{ 'save-row-sticks': dirty }">
-    <UButton :to="addLink" :label="words.categories.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-category" />
-    <div class="ms-auto flex gap-2">
-      <UButton :label="words.categories.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="discard" />
-      <UButton :label="words.categories.save" icon="i-lucide-save" size="sm" :loading="saving" :disabled="!dirty || errors.size > 0 || saving || refused" data-testid="save-categories" @click="save" />
+                class="w-44"
+                @update:model-value="update(index, 'category', String($event))"
+              />
+              <p v-if="errors.get(index)?.category" class="field-error">{{ errors.get(index)?.category }}</p>
+              <div v-if="draft.saved !== null" class="mt-1 flex flex-wrap gap-x-3">
+                <UButton
+                  :to="pageLink(savedSlug(draft))"
+                  :label="words.categories.openPage"
+                  :aria-label="words.categories.openPageOf(shownName(draft))"
+                  :disabled="dirty"
+                  :title="dirty ? words.saveBeforeOpen : undefined"
+                  color="neutral"
+                  variant="link"
+                  size="xs"
+                  class="p-0 font-normal"
+                  data-testid="company-category-open"
+                />
+                <CountLink
+                  v-bind="rulesCountLink(ruleCounts.get(savedSlug(draft)) ?? 0, shownName(draft))"
+                  :to="rulesLink(savedSlug(draft))"
+                  :disabled="dirty"
+                  :title="dirty ? words.saveBeforeOpen : undefined"
+                />
+              </div>
+            </td>
+            <td>
+              <UInput
+                :model-value="draft.label"
+                :placeholder="displayName(draft.category)"
+                :title="draft.label === '' ? displayName(draft.category) : undefined"
+                :aria-label="words.categories.columns.label"
+                size="sm"
+                class="w-44"
+                :ui="{ base: 'text-ellipsis' }"
+                @update:model-value="update(index, 'label', String($event))"
+              />
+            </td>
+            <td>
+              <UInput
+                :model-value="draft.family"
+                :color="errors.get(index)?.family ? 'error' : 'neutral'"
+                :highlight="Boolean(errors.get(index)?.family)"
+                :aria-label="words.categories.columns.family"
+                size="sm"
+                class="w-32"
+                @update:model-value="update(index, 'family', String($event))"
+              />
+              <p v-if="errors.get(index)?.family" class="field-error">{{ errors.get(index)?.family }}</p>
+            </td>
+            <td>
+              <USelect
+                :model-value="draft.bucket"
+                :items="bucketItems(draft)"
+                :color="errors.get(index)?.bucket ? 'error' : 'neutral'"
+                :highlight="Boolean(errors.get(index)?.bucket)"
+                :placeholder="draft.bucket || words.categories.choose"
+                :aria-label="words.categories.columns.bucket"
+                size="sm"
+                class="w-52"
+                @update:model-value="update(index, 'bucket', String($event))"
+              />
+              <p v-if="errors.get(index)?.bucket" class="field-error">{{ errors.get(index)?.bucket }}</p>
+              <p v-else-if="hints.get(index)?.bucket" class="field-hint">{{ hints.get(index)?.bucket }}</p>
+            </td>
+            <td>
+              <ColourSwatchPicker
+                :model-value="draft.colour"
+                :title="words.categories.colourOf(shownName(draft))"
+                :blank="{ name: words.categories.bucketColour, token: `--bucket-${bucketTone(draft.bucket)}` }"
+                :note="colourNote(index)"
+                :warning="colourWarning(index)"
+                @update:model-value="update(index, 'colour', pickedColour(draft, $event, stored))"
+              />
+            </td>
+            <td v-if="classes.length > 0">
+              <USelect
+                :model-value="taxClass?.role ?? ''"
+                :items="classItems(draft)"
+                :color="errors.get(index)?.class ? 'error' : 'neutral'"
+                :highlight="Boolean(errors.get(index)?.class)"
+                :placeholder="words.categories.pickClass"
+                :aria-label="words.categories.columns.taxClass"
+                size="sm"
+                class="w-60"
+                :ui="{ value: 'text-clip whitespace-normal text-start' }"
+                data-testid="category-class"
+                @update:model-value="pickClass(index, String($event))"
+              />
+              <p v-if="errors.get(index)?.class" class="field-error">{{ errors.get(index)?.class }}</p>
+              <p v-else-if="hints.get(index)?.class" class="field-hint" data-testid="category-class-hint">{{ hints.get(index)?.class }}</p>
+              <template v-else-if="help !== null">
+                <p class="field-hint" data-testid="category-class-sentence">{{ help.sentence }}</p>
+                <p class="field-hint">
+                  <DrillLink kind="record" :to="help.link.to" in-cell>{{ help.link.label }}</DrillLink>
+                </p>
+              </template>
+            </td>
+            <td>
+              <RolesSelect :model-value="modifiersOf(draft)" :known="modifiers" :error="errors.get(index)?.roles" @update:model-value="updateModifiers(index, $event)" />
+              <p v-if="errors.get(index)?.roles" class="field-error">{{ errors.get(index)?.roles }}</p>
+            </td>
+            <td>
+              <USelect
+                :model-value="draft.vat || 'none'"
+                :items="vatItems(draft)"
+                :disabled="taxClass?.vat.length === 1 && !errors.get(index)?.vat && !hints.get(index)?.vat"
+                :color="errors.get(index)?.vat ? 'error' : 'neutral'"
+                :highlight="Boolean(errors.get(index)?.vat)"
+                :aria-label="words.categories.columns.vat"
+                size="sm"
+                class="w-44"
+                data-testid="category-vat"
+                @update:model-value="update(index, 'vat', vatCell(String($event)))"
+              />
+              <p v-if="errors.get(index)?.vat" class="field-error">{{ errors.get(index)?.vat }}</p>
+              <p v-else-if="hints.get(index)?.vat" class="field-hint">{{ hints.get(index)?.vat }}</p>
+              <p v-else-if="taxClass?.vat.length === 1" class="field-hint">{{ words.categories.vatSet }}</p>
+            </td>
+            <td v-if="shares">
+              <template v-if="draft.bucket === 'operating' || draft.ownerShare.trim() !== ''">
+                <UInput
+                  :model-value="draft.ownerShare"
+                  :color="errors.get(index)?.ownerShare ? 'error' : 'neutral'"
+                  :highlight="Boolean(errors.get(index)?.ownerShare)"
+                  inputmode="numeric"
+                  :aria-label="words.categories.shareLabel"
+                  size="sm"
+                  class="w-24"
+                  data-testid="category-owner-share"
+                  @update:model-value="update(index, 'ownerShare', String($event))"
+                >
+                  <template #trailing><span class="text-muted">%</span></template>
+                </UInput>
+                <p v-if="errors.get(index)?.ownerShare" class="field-error">{{ errors.get(index)?.ownerShare }}</p>
+              </template>
+              <span v-else class="inline-block px-2 py-1 text-muted" :title="words.fields.onlyOperating">–</span>
+            </td>
+            <td>
+              <UButton
+                icon="i-lucide-trash-2"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                :disabled="locked(draft) && dirty"
+                :title="locked(draft) && dirty ? words.saveBeforeDelete : undefined"
+                :aria-label="words.categories.deleteName(shownName(draft))"
+                data-testid="remove-category"
+                @click="remove(index)"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5" :class="{ 'save-row-sticks': dirty }">
+      <UButton :to="addLink" :label="words.categories.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-category" />
+      <div class="ms-auto flex gap-2">
+        <UButton :label="words.categories.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="discard" />
+        <UButton
+          :label="words.categories.save"
+          icon="i-lucide-save"
+          size="sm"
+          :loading="saving"
+          :disabled="!dirty || errors.size > 0 || saving || refused"
+          data-testid="save-categories"
+          @click="save"
+        />
+      </div>
     </div>
   </div>
 </template>

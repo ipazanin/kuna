@@ -139,7 +139,9 @@ html {
 /*
  * The Add, Discard and Save row under a table that grows with the page, held at the bottom of the window above the toasts while
  * a change waits to be saved, so Save stays in reach however long the table runs. It reaches up into the gap under the table for
- * room above its buttons, and its line draws inside it, so nothing moves when it starts to stick.
+ * room above its buttons, and its line draws inside it, so nothing moves when it starts to stick. The row and its table share a
+ * wrapper that keeps the gap above the table as its own margin, since a sticky row rises as far as its parent's top, less the
+ * room it reaches up by, and would otherwise cover the filters over the table.
  */
 @utility save-row-sticks {
   margin-top: -0.5rem;
