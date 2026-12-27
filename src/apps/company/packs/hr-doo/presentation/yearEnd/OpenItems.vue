@@ -3,7 +3,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { OpenItemGroup } from '../../domain/yearEnd/yearEndOpenItems'
 import type { AskableDetail } from '../tracedFigureView'
-import type { RuleChip } from './LineBuildUp.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 
 export interface OpenItemView {
   readonly key: string
@@ -29,6 +29,7 @@ import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import BuildUpButton from '../BuildUpButton.vue'
 import FigureAsk from '../FigureAsk.vue'
 import FigureDialog from '../FigureDialog.vue'
+import RuleLinks from '../RuleLinks.vue'
 import { GROUP_WORDING } from './yearEndWording'
 import { words as packWords } from '../words'
 import { words } from './words'
@@ -77,11 +78,7 @@ const groups = computed(() => ORDER.map((group) => ({ group, wording: GROUP_WORD
               <p class="type-caption">
                 <span class="font-medium text-toned">{{ item.settled ? words.openItems.stillOpenIf : words.openItems.settledBy }}</span> {{ item.settledBy }}
               </p>
-              <ul v-if="item.rules.length > 0" class="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-4">
-                <li v-for="rule in item.rules" :key="rule.id">
-                  <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
-                </li>
-              </ul>
+              <RuleLinks :rules="item.rules" class="type-label" />
             </div>
           </li>
         </FigureAsk>

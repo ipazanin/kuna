@@ -11,17 +11,13 @@ export interface BuildUpStep {
   /** 1 for a step inside the one above it. */
   readonly depth: 0 | 1
 }
-
-export interface RuleChip {
-  readonly id: string
-  readonly title: string
-  readonly to: RouteLocationRaw
-}
 </script>
 
 <script setup lang="ts">
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
+import RuleLinks from '../RuleLinks.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 import { words as packWords } from '../words'
 import { words } from './words'
 import type { Money } from '../../../../../../shared/money/money'
@@ -64,13 +60,9 @@ defineProps<{
         </li>
       </ul>
     </section>
-    <section v-if="rules.length > 0" :aria-label="words.buildUp.rules">
+    <section v-if="rules.length > 0">
       <h4 class="build-up-title">{{ words.buildUp.rules }}</h4>
-      <ul class="flex flex-wrap gap-x-4 gap-y-1">
-        <li v-for="rule in rules" :key="rule.id">
-          <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
-        </li>
-      </ul>
+      <RuleLinks :rules="rules" class="type-row-title" />
     </section>
   </div>
 </template>

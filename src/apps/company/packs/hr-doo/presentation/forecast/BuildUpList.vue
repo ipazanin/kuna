@@ -2,7 +2,8 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { ShownValue } from '../yearEnd/ComparisonTable.vue'
-import type { BuildUpStep, RuleChip } from '../yearEnd/LineBuildUp.vue'
+import type { BuildUpStep } from '../yearEnd/LineBuildUp.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 
 /** One line of a build-up, which opens on the steps behind it and the rules it rests on. */
 export interface BuildUpLine {
@@ -25,6 +26,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
+import RuleLinks from '../RuleLinks.vue'
 import { words as packWords } from '../words'
 
 /** A list of figures that add up, each opening on its steps, their rows and the rules behind it. */
@@ -87,11 +89,7 @@ function domId(key: string): string {
             <MoneyText v-if="step.cents !== null" :cents="step.cents" class="text-toned" />
           </li>
         </ul>
-        <ul v-if="line.rules.length > 0" class="flex flex-wrap gap-x-4 gap-y-1" :aria-label="packWords.figure.rules">
-          <li v-for="rule in line.rules" :key="rule.id">
-            <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
-          </li>
-        </ul>
+        <RuleLinks :rules="line.rules" class="type-label" />
       </div>
     </li>
   </ul>

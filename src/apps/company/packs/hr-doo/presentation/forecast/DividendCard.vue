@@ -8,7 +8,8 @@ import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import type { PayoutOptionId } from '../../domain/dividend/dividendCapacity'
 import ConfidenceBadge from '../../ruleset/presentation/ConfidenceBadge.vue'
-import type { RuleChip } from '../yearEnd/LineBuildUp.vue'
+import RuleLinks from '../RuleLinks.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 import BuildUpList from './BuildUpList.vue'
 import type { BuildUpLine } from './BuildUpList.vue'
 import type { PayoutView } from './forecastView'
@@ -84,11 +85,7 @@ const payoutChoices = computed(() => props.payouts.map((entry) => ({ value: entr
           <UIcon :name="option.capitalProtected ? 'i-lucide-shield-check' : 'i-lucide-shield-alert'" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span>{{ option.capitalProtected ? words.dividend.capitalCovered : words.dividend.capitalShort }}</span>
         </p>
-        <ul v-if="option.rules.length > 0" class="flex flex-wrap gap-x-4 gap-y-1" :aria-label="packWords.figure.rules">
-          <li v-for="rule in option.rules" :key="rule.id">
-            <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
-          </li>
-        </ul>
+        <RuleLinks :rules="option.rules" class="type-label" />
       </div>
     </div>
   </AppCard>

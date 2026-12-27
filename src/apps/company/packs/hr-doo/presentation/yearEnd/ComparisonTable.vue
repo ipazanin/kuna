@@ -2,7 +2,8 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { LineStatus } from '../../domain/yearEnd/yearEndComparison'
-import type { BuildUpStep, RuleChip } from './LineBuildUp.vue'
+import type { BuildUpStep } from './LineBuildUp.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 
 /** An amount in cents, or a rate or a count written out. */
 export type ShownValue = { readonly cents: Money } | { readonly text: string }

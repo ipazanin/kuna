@@ -4,6 +4,7 @@ import { withFullStop } from '../../../../../shared/text/withFullStop'
 import { percentText } from '../../../../../shared/money/percent'
 import type { Percent } from '../../../../../shared/money/percent'
 import { language } from '../../../../../shared/text/language'
+import { plural } from '../../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../../../settings/domain/words'
 import { croatianBucket } from '../../../workbook/domain/bucketNames'
@@ -186,6 +187,7 @@ export const en = {
     stillToSettle: 'Rules still to be settled',
     watched: { estimate: 'Values the ruleset only estimates', pending: 'Values set by a bill or a draft that is not law yet', unconfirmed: 'Values not yet confirmed against their source' },
     andMore: (count: number) => `and ${count} more`,
+    moreRules: (count: number) => `and ${count} more rules`,
   },
   /** The build-up of the monthly net with the profit included. */
   ownerNet: {
@@ -706,6 +708,7 @@ export const hr: Translation<typeof en> = {
       unconfirmed: 'Vrijednosti koje još nisu provjerene u izvoru',
     },
     andMore: (count) => `i još ${count}`,
+    moreRules: (count) => `i još ${count} ${plural({ one: 'odredba', few: 'odredbe', other: 'odredbi' }, count)}`,
   },
   ownerNet: {
     title: 'Mjesečni neto, s dobiti',

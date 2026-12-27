@@ -3,6 +3,7 @@ import DrillLink from '../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../shared/ui/MoneyText.vue'
 import AppDialog from '../../../../../shared/ui/AppDialog.vue'
 import ConfidenceBadge from '../ruleset/presentation/ConfidenceBadge.vue'
+import RuleLinks from './RuleLinks.vue'
 import { WATCHED_WORDING } from './tracedFigureView'
 import type { FigureDetail } from './tracedFigureView'
 import { words } from './words'
@@ -28,13 +29,9 @@ defineProps<{
           </li>
         </ul>
       </section>
-      <section v-if="detail.rules.length > 0" :aria-label="words.figure.rules">
+      <section v-if="detail.rules.length > 0">
         <h3 class="mb-1 type-label">{{ words.figure.rules }}</h3>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
-          <li v-for="rule in detail.rules" :key="rule.id">
-            <DrillLink kind="record" :to="rule.to" :label="words.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
-          </li>
-        </ul>
+        <RuleLinks :rules="detail.rules" class="type-row-title" />
       </section>
       <section v-if="detail.watched.length > 0" class="flex flex-col gap-2" :aria-label="words.figure.stillToSettle">
         <p v-for="group in detail.watched" :key="group.confidence" class="flex items-start gap-2">

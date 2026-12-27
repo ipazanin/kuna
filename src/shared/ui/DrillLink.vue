@@ -16,7 +16,7 @@ withDefaults(
      * line with `inline-target` instead.
      */
     inProse?: boolean
-    /** A faint underline at rest, for a link among values that do not open, such as a record a page's facts name. */
+    /** A faint underline at rest, for a link among values that do not open, such as a record a page's facts name, or one of a list of links under a card, such as the rules behind a figure. */
     marked?: boolean
     /** A link on a line among others, such as a name in a table cell, a list row or a caption. On a phone its tap area is 44 px tall while its line keeps the text's height. */
     inCell?: boolean

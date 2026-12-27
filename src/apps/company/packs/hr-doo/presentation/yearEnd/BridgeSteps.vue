@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { LineStatus } from '../../domain/yearEnd/yearEndComparison'
-import type { RuleChip } from './LineBuildUp.vue'
+import type { RuleChip } from '../RuleLinks.vue'
 
 export interface BridgeStepView {
   readonly key: string
@@ -18,9 +18,9 @@ export interface BridgeStepView {
 <script setup lang="ts">
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
+import RuleLinks from '../RuleLinks.vue'
 import StatusBadge from './StatusBadge.vue'
 import { words as packWords } from '../words'
-import { words } from './words'
 import type { Money } from '../../../../../../shared/money/money'
 
 /** The bridge as a list: each adjustment in words, with its amount, its rows and its rules. */
@@ -43,12 +43,7 @@ const NAMED = 2
       </div>
       <div v-if="step.kind !== null" class="mt-1 flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
         <StatusBadge :status="step.kind" />
-        <ul v-if="step.rules.length > 0" class="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-3">
-          <li v-for="rule in step.rules.slice(0, NAMED)" :key="rule.id">
-            <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
-          </li>
-          <li v-if="step.rules.length > NAMED" class="type-caption">{{ words.steps.moreRules(step.rules.length - NAMED) }}</li>
-        </ul>
+        <RuleLinks :rules="step.rules" :named="NAMED" class="type-label" />
       </div>
     </li>
   </ol>

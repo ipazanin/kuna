@@ -158,9 +158,6 @@ export const en = {
     stillOpenIf: 'Still open if',
     settledBy: 'Settled by',
   },
-  steps: {
-    moreRules: (count: number) => `and ${count} more rules`,
-  },
   comparison: {
     accountant: 'Accountant',
     oursAccrual: 'Ours, accrual',
@@ -350,9 +347,6 @@ export const hr: Translation<typeof en> = {
   openItems: {
     stillOpenIf: 'Ostaje otvoreno ako',
     settledBy: 'Rješava se ako',
-  },
-  steps: {
-    moreRules: (count) => `i još ${count} ${plural({ one: 'odredba', few: 'odredbe', other: 'odredbi' }, count)}`,
   },
   comparison: {
     accountant: 'Knjigovođa',

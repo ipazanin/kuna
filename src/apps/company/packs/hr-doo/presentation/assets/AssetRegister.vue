@@ -41,8 +41,8 @@ import { computed } from 'vue'
 import { roomAtLeast } from '../../../../../../shared/layout/pageRoom'
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
+import RuleLinks from '../RuleLinks.vue'
 import { chipsOf } from '../tracedFigureView'
-import { words as packWords } from '../words'
 import { words } from './words'
 import type { Money } from '../../../../../../shared/money/money'
 import CutText from '../../../../../../shared/ui/CutText.vue'
@@ -175,11 +175,7 @@ const rateRules = computed(() => chipsOf(props.lines.map((line) => line.rateRule
         </tfoot>
       </table>
     </div>
-    <ul class="flex flex-wrap gap-x-4 gap-y-1 px-3 sm:px-2" :aria-label="packWords.figure.rules" data-testid="asset-rate-rules">
-      <li v-for="rule in rateRules" :key="rule.id">
-        <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" marked class="type-label">{{ rule.title }}</DrillLink>
-      </li>
-    </ul>
+    <RuleLinks :rules="rateRules" class="px-3 sm:px-2 type-label" data-testid="asset-rate-rules" />
   </div>
 </template>
 
