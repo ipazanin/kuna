@@ -7,7 +7,7 @@ import { en as kunaSettingsEnglish, hr as kunaSettingsCroatian } from '../../src
 import { en as companyMailEnglish, hr as companyMailCroatian } from '../../src/apps/company/mail/presentation/words.ts'
 import { en as importEnglish, hr as importCroatian } from '../../src/apps/company/imports/presentation/words.ts'
 import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/storage/presentation/words.ts'
-import { delay, pressSelector } from './pressing.mjs'
+import { delay, motionsEnded, pressSelector } from './pressing.mjs'
 
 const TOAST = 'li[data-slot="base"]'
 const SYNC_BUTTON = '[data-testid="sync-button"]'
@@ -40,7 +40,10 @@ async function toastTitled(page, title) {
     })
 }
 
-/** Presses Undo on the toast whose title starts with `title`. */
+/**
+ * Presses Undo on the toast whose title starts with `title` and waits until that toast has left, since the Undone toast rises
+ * through the stack while it slides out and the two read as overlapping text until then.
+ */
 async function undoToast(page, press, title, undo) {
   const button = await page.waitForFunction(
     (selector, wanted, label) =>
@@ -53,6 +56,17 @@ async function undoToast(page, press, title, undo) {
     undo,
   )
   await press(button.asElement())
+  await page
+    .waitForFunction(
+      (selector, wanted) => ![...document.querySelectorAll(selector)].some((element) => (element.querySelector('[data-slot="title"]')?.textContent?.trim() ?? '').startsWith(wanted)),
+      { timeout: 10_000 },
+      TOAST,
+      title,
+    )
+    .catch(() => {
+      throw new Error(`the toast "${title}" stayed on screen after its Undo`)
+    })
+  await motionsEnded(page)
 }
 
 /** What a row of the Mail card says. */
