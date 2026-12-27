@@ -10,28 +10,24 @@ import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
 import { monthKey, monthOf, monthsFrom, yearOfMonth } from '../../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
 import { monthLabel, monthRangeLabel } from '../../../../../../shared/calendar/monthLabel'
-import { ZERO, divideMoney, negateMoney, subtractMoney, sumMoney } from '../../../../../../shared/money/money'
+import { ZERO, divideMoney, subtractMoney, sumMoney } from '../../../../../../shared/money/money'
 import { ruleValue } from '../../ruleset/ruleset'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import { withDrill } from '../accrual/accrualAdjustment'
 import { vatPosition } from '../accrual/accrualBalanceSheet'
 import { accrualBookings } from '../accrual/accrualBookings'
 import { arrearsCutOff, bookingsAfterCutOff } from '../accrual/closedYear'
-import { COST_LINES, INCOME_LINES } from '../accrual/categoryLines'
-import type { CostLine } from '../accrual/categoryLines'
 import { revenueByDelivery } from '../accrual/revenueByDelivery'
 import type { DeliveredRevenue, UninvoicedMonth } from '../accrual/revenueByDelivery'
-import { assetBooks, carDepreciationAllowed, depreciationAboveAllowed } from '../assets/assetBooks'
+import { assetBooks } from '../assets/assetBooks'
 import { assetCostsOf } from '../assets/assetRegister'
 import { taxPeriodOf } from '../cit/citLiability'
 import type { CitLiability, TaxPeriod } from '../cit/citLiability'
 import type { CitObligation, CitSchedule } from '../cit/citSchedule'
 import type { MatchedCitObligation } from '../cit/matchCitPayments'
-import { donationsOfYear, lossesCarriedInto, taxBase } from '../cit/taxBase'
+import { taxBase } from '../cit/taxBase'
 import type { TaxBase, TaxBaseInput } from '../cit/taxBase'
-import { relatedPartyInterest } from '../ownerLoanInterest'
 import { PACK_ROLES, categoriesWithRole } from '../packRoles'
-import type { PackRole } from '../packRoles'
 import { deducted, rulesOf, summed, tracedFigure } from '../payroll/payrollArithmetic'
 import type { RuleSource } from '../payroll/payrollArithmetic'
 import type { ScenarioWarning } from '../scenarios/scenarioOutcome'
@@ -42,9 +38,10 @@ import type { OwnerPayHandover } from './forecastCategories'
 import { cashProjection, paymentLagOf } from './forecastCash'
 import type { CashMonth, CashProjection, DividendCash, PaymentLag } from './forecastCash'
 import { citOf, scheduledLines } from './forecastEngines'
-import { addedUpLine, forecastLine, monthOfLine } from './forecastLines'
-import type { CategoryForecast, ForecastCalendar, ForecastLine, ForecastPlLine, LinePart } from './forecastLines'
+import { forecastLine, monthOfLine } from './forecastLines'
+import type { CategoryForecast, ForecastCalendar, ForecastLine, ForecastPlLine } from './forecastLines'
 import { ownerPayForecast, plannedAssetsOf, plannedDividendOf, unmodelled } from './forecastPlanned'
+import { forecastProfit } from './forecastProfit'
 import { billedPlan, deliveredBy, expectedRevenue } from './forecastRevenue'
 import { ownerPayPlan, planGuards } from './planGuards'
 import type { PlanGuard, PlannedOwnerPay } from './planGuards'
@@ -305,64 +302,8 @@ function forecastOne(context: ForecastContext): YearForecast {
   const books = assetBooks([...known.assets, ...plannedAssets], known.grants, known.companyFacts, rules, assetCostsOf(known, rules).costOf)
   const scheduled = scheduledLines(calendar, books, year, names)
 
-  const partsOn = (line: ForecastPlLine['line']): LinePart[] =>
-    categories.filter((entry) => entry.line === line).map((entry) => ({ line: entry.forecast, sign: INCOME_LINES.some((income) => income === line) ? 1 : -1 }))
-  const otherIncomeParts: LinePart[] = [{ line: scheduled.grantRelease, sign: 1 }, ...partsOn('other-operating-income')]
-  const otherIncome = addedUpLine(calendar, names.otherIncome, otherIncomeParts)
-  const financialIncomeParts = partsOn('financial-income')
-  const financialIncome = addedUpLine(calendar, names.financialIncome, financialIncomeParts)
-  const fromEngines: Partial<Record<CostLine, readonly ForecastLine[]>> = {
-    depreciation: [scheduled.depreciation],
-    'material-costs': [scheduled.smallInventory],
-    'impairment-provisions-other': [scheduled.disposals],
-  }
-  const costLines = COST_LINES.map((line): ForecastPlLine => {
-    const parts = [...partsOn(line), ...(fromEngines[line] ?? []).map((part): LinePart => ({ line: part, sign: 1 }))]
-    return { line, forecast: addedUpLine(calendar, names.costLines[line], parts), parts }
-  })
-  const lines: ForecastPlLine[] = [
-    { line: 'sales', forecast: revenue, parts: [{ line: revenue, sign: 1 }] },
-    { line: 'other-operating-income', forecast: otherIncome, parts: otherIncomeParts },
-    { line: 'financial-income', forecast: financialIncome, parts: financialIncomeParts },
-    ...costLines,
-  ]
-  const profitBeforeTaxLine = addedUpLine(calendar, names.profitBeforeTax, [
-    { line: revenue, sign: 1 },
-    { line: otherIncome, sign: 1 },
-    { line: financialIncome, sign: 1 },
-    ...costLines.map((entry): LinePart => ({ line: entry.forecast, sign: -1 })),
-  ])
-
-  const revenueTotal = summed(names.revenue, [revenue.total, otherIncome.total, financialIncome.total], 'ledger')
-  const expenses = summed(
-    names.expenses,
-    costLines.map((entry) => entry.forecast.total),
-    'ledger',
-  )
-  const costOfRole = (role: PackRole, label: string): TracedFigure => {
-    const slugs = categoriesWithRole(known.categories, role)
-    const figures = categories.filter((entry) => slugs.includes(entry.category.slug)).map((entry) => entry.forecast.total)
-    return tracedFigure(label, negateMoney(sumMoney(figures.map((figure) => figure.amount))), 'ledger', rulesOf(figures), figures)
-  }
-  const costOfUsedRole = (role: PackRole, label: string): TracedFigure | null => (categoriesWithRole(known.categories, role).length === 0 ? null : costOfRole(role, label))
-  const donations = costOfUsedRole(PACK_ROLES.donation, names.donations)
-  const listedSponsorships = costOfUsedRole(PACK_ROLES.listedSponsorship, names.listedSponsorships)
-  const lossesBroughtForward = lossesCarriedInto(year, known.yearEndLines, rules)
-  const taxBaseInput: TaxBaseInput = {
-    year,
-    revenue: tracedFigure(names.pdRevenue, revenueTotal.amount, 'ledger', revenueTotal.rules, [revenueTotal]),
-    expenses: tracedFigure(names.pdExpenses, expenses.amount, 'ledger', expenses.rules, [expenses]),
-    representation: costOfRole(PACK_ROLES.representation, names.representation),
-    personalTransport: costOfRole(PACK_ROLES.personalTransport, names.personalTransport),
-    carDepreciationAllowed: carDepreciationAllowed(books.schedules, year),
-    nonDeductible: costOfRole(PACK_ROLES.nonDeductible, names.neverAllowed),
-    ...(donations === null ? {} : { donations: donationsOfYear(donations, year, registered, known.yearEndLines, (before) => context.forecastOf(before).taxBase.revenue) }),
-    ...(listedSponsorships === null ? {} : { listedSponsorships }),
-    depreciationAboveAllowed: depreciationAboveAllowed(books.schedules, year),
-    relatedPartyInterestShortfall: relatedPartyInterest(known, year, subtractMoney(revenueTotal.amount, expenses.amount), lossesBroughtForward, rules),
-    lossesBroughtForward,
-  }
-  const base = taxBase(taxBaseInput, rules)
+  const profit = forecastProfit(context, { calendar, revenue, categories, scheduled, schedules: books.schedules })
+  const base = taxBase(profit.taxBaseInput, rules)
 
   const cit = citOf(context, period, base)
   const profitAfterTax = tracedFigure(
@@ -418,9 +359,9 @@ function forecastOne(context: ForecastContext): YearForecast {
     plannedAssets: plannedAssets.filter((asset) => yearOf(asset.bought) === year),
     plannedDividend,
     grantRelease: scheduled.grantRelease,
-    lines,
-    profitBeforeTax: profitBeforeTaxLine,
-    taxBaseInput,
+    lines: profit.lines,
+    profitBeforeTax: profit.profitBeforeTax,
+    taxBaseInput: profit.taxBaseInput,
     taxBase: base,
     liability: cit.liability,
     profitAfterTax,
@@ -432,7 +373,7 @@ function forecastOne(context: ForecastContext): YearForecast {
     cash,
     cashByMonth: cash.months,
     cashAtYearEnd: cash.atYearEnd,
-    runway: runwayOf(cash.atYearEnd, costLines, [scheduled.depreciation, scheduled.disposals], cit.forecast.history, year, names),
+    runway: runwayOf(cash.atYearEnd, profit.costLines, [scheduled.depreciation, scheduled.disposals], cit.forecast.history, year, names),
     uninvoicedMonths: deliveredIn(year).uninvoicedMonths,
     notModelled: unmodelled(plan, guards, ownerPayChoice, ownerPay, known, calendar),
   }
