@@ -23,16 +23,26 @@ defineProps<{
 const expanded = defineModel<boolean>('expanded', { required: true })
 const root = useTemplateRef<HTMLElement>('root')
 
+/** The nearest box around `element` that scrolls up and down, such as the chat's messages or a dialog's body, else the page. */
+function scrollerAround(element: HTMLElement): Element {
+  for (let box = element.parentElement; box !== null; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box)
+    if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight) return box
+  }
+  return document.scrollingElement ?? document.documentElement
+}
+
 async function toggle(): Promise<void> {
   if (!expanded.value || root.value === null) {
     expanded.value = !expanded.value
     return
   }
+  const scroller = scrollerAround(root.value)
   const before = root.value.getBoundingClientRect().top
   expanded.value = false
   await nextTick()
   // Read after the update, so any scroll anchoring the browser applied is already in the second top.
-  window.scrollBy({ top: root.value.getBoundingClientRect().top - before })
+  scroller.scrollBy({ top: root.value.getBoundingClientRect().top - before })
 }
 </script>
 

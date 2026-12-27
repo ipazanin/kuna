@@ -279,20 +279,33 @@ export function optionalSelectFlow() {
 
 /**
  * Presses Show fewer on the expanded ShowAllButton under `button` with it in the middle of the window, and fails when the
- * button then sits more than 2 px from where it was on screen.
+ * button then sits more than 2 px from where it was on screen. With `scroller`, the selector of a box around the button that
+ * scrolls on its own, such as the chat's messages, the page behind is scrolled to its end first and must not move, and the
+ * button may move only as far as that box ran out of room to scroll, at its top or its end.
  */
-export async function showFewerKeepsItsPlace(page, press, button, what) {
+export async function showFewerKeepsItsPlace(page, press, button, what, { scroller = null } = {}) {
   const handle = await page.waitForSelector(`${button}[aria-expanded="true"]`, { visible: true, timeout: 5_000 }).catch(() => {
     throw new Error(`${what} shows no Show fewer`)
   })
   await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  if (scroller !== null) await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight }))
   await delay(200)
-  const before = await handle.evaluate((element) => element.getBoundingClientRect().top)
+  const placeOf = (element, box) => {
+    const around = box === null ? null : element.closest(box)
+    return {
+      top: element.getBoundingClientRect().top,
+      page: window.scrollY,
+      boxAtEdge: around !== null && (around.scrollTop <= 0 || around.scrollTop + around.clientHeight >= around.scrollHeight - 1),
+    }
+  }
+  const before = await handle.evaluate(placeOf, scroller)
   await press(handle)
   await page.waitForSelector(`${button}[aria-expanded="false"]`, { timeout: 5_000 })
   await delay(300)
-  const after = await page.$eval(button, (element) => element.getBoundingClientRect().top)
-  if (Math.abs(after - before) > 2) throw new Error(`Show fewer under ${what} moved its button ${Math.round(after - before)} px on screen, from ${Math.round(before)} to ${Math.round(after)}`)
+  const after = await page.$eval(button, placeOf, scroller)
+  if (Math.abs(after.top - before.top) > 2 && !after.boxAtEdge)
+    throw new Error(`Show fewer under ${what} moved its button ${Math.round(after.top - before.top)} px on screen, from ${Math.round(before.top)} to ${Math.round(after.top)}`)
+  if (scroller !== null && Math.abs(after.page - before.page) > 2) throw new Error(`Show fewer under ${what} scrolled the page behind it ${Math.round(after.page - before.page)} px`)
 }
 
 /** On the gallery: Show fewer under the ShowAllButton specimen's list and under the ClampedText specimen's first text keeps its button where it was on screen. */

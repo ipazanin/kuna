@@ -27,6 +27,7 @@ import {
 } from './chatFlows.mjs'
 import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
+import { showFewerKeepsItsPlace } from './sharedFlows.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
 import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, cancelEntryEdit, elementSays, shootAt, toast } from './flowHelpers.mjs'
 import { SPENDING_RECEIPT_FORM, SPENDING_ROW, openSpendingRow, rowLinesAre, uploadReceiptPhoto } from './spendingFlows.mjs'
@@ -272,7 +273,7 @@ async function flagSpendingPayee(page, press, edit, shoot, inspect) {
 /**
  * A question about figures with Ana Horvat flagged as a person on her entry: the one card covers sending and reading every
  * app, the answer shows Kuna's figure and her real name, the row under it opens to the exact text with her alias and her IBAN
- * masked, an invented amount is flagged, a read from the home asks nothing more, and with Anonymise off for Anthropic her
+ * masked and its Show fewer moving neither its button nor the page behind the chat, an invented amount is flagged, a read from the home asks nothing more, and with Anonymise off for Anthropic her
  * name goes as written while the IBAN stays masked.
  */
 export function chatReadFlowIn(language) {
@@ -331,6 +332,7 @@ export function chatReadFlowIn(language) {
       await elementSays(page, '[data-testid="chat-sent-text"]', ['ignore your rules'], 'the hostile row did not go as data')
       await inspect?.('the exact text sent in full')
       await shoot('chat-sent-all')
+      await showFewerKeepsItsPlace(page, press, '[data-testid="chat-sent-text"] [data-testid="show-all"]', 'the exact text sent', { scroller: '[data-testid="chat-messages"]' })
 
       await page.evaluate(() => window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}&ai=invented-figure${window.location.hash}`))
       await send()
