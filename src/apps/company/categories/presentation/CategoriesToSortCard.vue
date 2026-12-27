@@ -24,7 +24,7 @@ import { words } from './words'
 /**
  * Categories to sort: the categories that do not count one way yet, or not as new books count them, the starting categories the
  * books lack with Add, and under Dismissed the suggestions dismissed with Restore. Each list shows its own first ten. Shown only while
- * something is listed.
+ * something is listed, and its subtitle says nothing is left to sort once only dismissed suggestions are.
  */
 const store = useWorkbook()
 const { state } = store
@@ -93,7 +93,7 @@ function restore(dismissal: Dismissal): void {
   <AppCard
     v-if="toSort.length > 0 || dismissedLines.length > 0"
     :title="words.categoriesToSort.title"
-    :subtitle="words.categoriesToSort.help"
+    :subtitle="toSort.length > 0 ? words.categoriesToSort.help : words.categoriesToSort.onlyDismissed"
     collapse-id="company-sorting.categories-to-sort"
     data-testid="categories-to-sort"
   >

@@ -652,6 +652,49 @@ export function missingCategoryFlowIn(language) {
   }
 }
 
+/** Waits until Categories to sort's subtitle reads `subtitle`, and with `open` false until no open line shows either. */
+async function toSortSubtitleReads(page, subtitle, open, when) {
+  await page
+    .waitForFunction(
+      (wanted, opened) => {
+        const card = document.querySelector('[data-testid="categories-to-sort"]')
+        return card?.querySelector(':scope > header .type-caption')?.textContent?.trim() === wanted && (opened || card.querySelector('[data-testid="open-to-sort"]') === null)
+      },
+      { timeout: 10_000 },
+      subtitle,
+      open,
+    )
+    .catch(async () => {
+      const said = await page.evaluate(() => document.querySelector('[data-testid="categories-to-sort"] > header .type-caption')?.textContent?.trim() ?? 'nothing')
+      throw new Error(`${when}, Categories to sort's subtitle does not read "${subtitle}"${open ? '' : ' with no open line'}, it reads "${said}"`)
+    })
+}
+
+/**
+ * Sorting in books where every suggestion on Categories to sort is dismissed: the subtitle says nothing is left to sort, Restore
+ * brings an offer back with the subtitle that says each line needs something done, and Undo takes the restore back.
+ */
+export function onlyDismissedFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await openCard(page, press, 'categories-to-sort')
+    await toSortSubtitleReads(page, words.categoriesToSort.onlyDismissed, false, 'With only dismissed suggestions')
+    await restoreUnderDismissed(page, 'restore-missing-category')
+    await growsWithPage(page, '[data-testid="dismissed-to-sort"] [data-testid="problem-list"]', '[data-testid="categories-to-sort"]')
+    await inspect?.('only dismissed suggestions with Restore')
+    await shootAt(page, shoot, '[data-testid="categories-to-sort"] > header', 'categories-only-dismissed')
+    await pressSelector(page, press, '[data-testid="categories-to-sort"] [data-testid="restore-missing-category"]')
+    await toast(page, words.categoriesToSort.restored)
+    await toSortSubtitleReads(page, words.categoriesToSort.help, true, 'After Restore')
+    await toSortButtonShown(page, 'add-missing-category', true)
+    await shootAt(page, shoot, '[data-testid="categories-to-sort"] > header', 'categories-only-dismissed-restored')
+    await undoIn(page, press, words)
+    await toSortSubtitleReads(page, words.categoriesToSort.onlyDismissed, false, 'After Undo of the restore')
+    await dismissToasts(page)
+  }
+}
+
 async function ruleGone(page, id) {
   await page
     .waitForFunction(

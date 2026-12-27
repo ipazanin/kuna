@@ -113,6 +113,7 @@ export const en = {
   categoriesToSort: {
     title: 'Categories to sort',
     help: 'Each line names a category that may not count the way you mean, or one that new books start with and yours lack, and what to do about it.',
+    onlyDismissed: 'Nothing is left to sort. The suggestions you dismissed are listed here, and Restore brings one back.',
     toSort: 'To sort',
     missingTag: 'Missing',
     dismissedTitle: 'Dismissed',
@@ -262,6 +263,7 @@ export const hr: Translation<typeof en> = {
   categoriesToSort: {
     title: 'Kategorije za razvrstavanje',
     help: 'Svaki redak navodi kategoriju koja se možda ne broji kako želite ili kategoriju s kojom nove datoteke počinju, a vašima nedostaje, te što s njom učiniti.',
+    onlyDismissed: 'Ništa više nije za razvrstavanje. Ovdje su prijedlozi koje ste odbacili, a Vrati ponovno prikazuje prijedlog.',
     toSort: 'Za razvrstavanje',
     missingTag: 'Nedostaje',
     dismissedTitle: 'Odbačeno',

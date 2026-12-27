@@ -3,7 +3,15 @@ import { decodeDocument, encodeDocument } from '../../../../../shared/storage/in
 import type { DocumentCopy } from '../../../../../shared/storage/infrastructure/documentRecordStorage'
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { ID_FIELD } from '../../../../../shared/storage/domain/recordCodec'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
+import { installedPack } from '../../../packs/packContribution'
+import { dismissalOfMissingCategory } from '../../../rules/application/dismissalWrites'
 import { COMPANY_APP } from '../../domain/companyApp'
+import { DISMISSAL_CODEC } from '../../domain/dismissalsReading'
+import type { StartingCategory } from '../../domain/packPart'
+import { newestBookingOf } from '../../domain/workbook'
+import type { Workbook } from '../../domain/workbook'
+import { readDocument } from '../companyDocument'
 import { forgetKeptForEveryFile } from '../keptPerFile'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
 import {
@@ -86,6 +94,28 @@ function withAccountNamedTwice(document: WorkbookDocument): WorkbookDocument {
   return { ...document, records: { ...document.records, account: [...accounts, { account: 'main', ...NAMED_TWICE_ACCOUNT, sources: 'by-hand' }] } }
 }
 
+/**
+ * The books with nothing left on Categories to sort but what was dismissed. Each category with no tax class takes the roles of the
+ * starting category of its short name, or else of the first one in its bucket, and the offer of every starting category the books
+ * lack is dismissed on the day of the newest booking.
+ */
+function withOnlyDismissedToSort(document: WorkbookDocument): WorkbookDocument {
+  const { workbook } = readDocument({ id: FAKE_WORKBOOK_ID, source: 'drive', title: 'Fake workbook', syncedAt: new Date().toISOString() }, document)
+  const on = newestBookingOf(workbook.transactions) ?? fakeDayHere()
+  const pack = installedPack()
+  const startingOf = (books: Pick<Workbook, 'categories' | 'rules' | 'dismissals'>): readonly StartingCategory[] =>
+    pack.missingCategoriesToSort(books, on).flatMap((line) => (line.missing === undefined ? [] : [line.missing.category]))
+  const starting = startingOf({ categories: [], rules: [], dismissals: [] })
+  const unclassed = new Map(workbook.categories.filter((category) => category.roles.every((role) => pack.categoryClassHelp(role, on) === null)).map((category) => [category.slug, category]))
+  const categories = (document.records.category ?? []).map((fields) => {
+    const category = unclassed.get(String(fields.category))
+    const like = category === undefined ? undefined : (starting.find((candidate) => candidate.slug === category.slug) ?? starting.find((candidate) => candidate.bucket === category.bucket))
+    return category === undefined || like === undefined ? fields : { ...fields, roles: [...new Set([...category.roles, ...like.roles])].join(', ') }
+  })
+  const dismissals = startingOf(workbook).map((missing) => DISMISSAL_CODEC.fieldsOf(dismissalOfMissingCategory(missing.slug, on)))
+  return { ...document, records: { ...document.records, category: categories, dismissal: [...(document.records.dismissal ?? []), ...dismissals] } }
+}
+
 /** Each load of the fake build starts with the home welcome unanswered, unless the address says otherwise, so one check's answer does not reach the next. */
 function seedFakeStart(home: string | null): void {
   forgetKunaStart()
@@ -110,6 +140,7 @@ const CHANGES_BY_SUFFIX: readonly (readonly [suffix: string, change: DocumentCha
   ['matching', withPaymentsMatched],
   ['owner-pay-counted', withDirector],
   ['named-twice', withAccountNamedTwice],
+  ['only-dismissed', withOnlyDismissedToSort],
 ]
 
 /** The change a variant makes to give the books the shape older books had, by the end of its name. */
@@ -139,7 +170,9 @@ function changedBy(changes: readonly (readonly [suffix: string, change: Document
  * in `unplaced` leaves a client payment on no invoice, so it waits to be placed, one that ends in `matching` holds books on the items
  * tab from before Kuna placed client payments, which match them to the invoices on every read, one that
  * ends in `owner-pay-counted` keeps the director on the employees tab, so every owner pay scenario of the 2027 plan is counted and the plan's owner pay categories are disabled, and one that
- * ends in `category-move` adds plan rows a category's move joins or cannot change, and one that ends in `named-twice` adds a second account under the main account's short name. One that ends in `donations` adds a donation above its cap and a
+ * ends in `category-move` adds plan rows a category's move joins or cannot change, and one that ends in `named-twice` adds a second account under the main account's short name. One that ends in `only-dismissed`
+ * gives every category a tax class and dismisses every starting category the books lack, so Categories to sort lists only what was
+ * dismissed. One that ends in `donations` adds a donation above its cap and a
  * sponsorship to a listed club, each in a category of its class. The books keep every row's money on the items tab, but for a variant
  * that ends in `no-row-ids`, which holds books from before items and from before every ledger row had an id, and one that ends in
  * `refused-splits`, which holds books from before items with two splits the guards refuse.
