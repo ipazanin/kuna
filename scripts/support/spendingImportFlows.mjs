@@ -314,8 +314,12 @@ export function spendingReceiptFlowIn(language, photos) {
     const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('Remove the receipt drops a payee typed on the page without asking first')
     })
-    const confirm = await asked.evaluate((button) => button.textContent?.trim() ?? '')
-    if (confirm !== receipt.remove) throw new Error(`the ask before Remove the receipt confirms with "${confirm}", not "${receipt.remove}"`)
+    await elementSays(
+      page,
+      '[role="dialog"]',
+      [words.editPage.dropTitle, words.editPage.dropDescription, words.editPage.keepEditing, receipt.remove],
+      'Remove the receipt with a payee typed does not ask whether to drop it',
+    )
     await delay(300)
     await inspect?.('Remove the receipt asking first, with the payee typed')
     await shoot('spending-receipt-remove-ask')

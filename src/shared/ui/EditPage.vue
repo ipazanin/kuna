@@ -26,8 +26,8 @@ export interface PageQuestion {
 /**
  * The page that adds or edits one record: a link back, the title, the record's fields in one card and its actions under them,
  * Delete at the start and Cancel then Save at the end. Cancel and the link back go to where the person came from. Leaving with
- * changes not saved asks first, since no Undo can bring typed changes back, and so does a write of the caller's that leaves
- * without saving them, through `askBeforeDropping`. A caller asks its own question before an action through `askFirst`. The
+ * changes not saved asks first, since no Undo can bring typed changes back. A write of the caller's that leaves without saving
+ * them asks whether to drop them, through `askBeforeDropping`. A caller asks its own question before an action through `askFirst`. The
  * caller calls `leave` once its save is written, and `leaveTo` with the list once a delete is.
  */
 const props = withDefaults(
@@ -84,6 +84,8 @@ const router = useRouter()
 const asking = ref(false)
 /** The question that leaving with changes not saved asks, its second button reading `label`. */
 const leaveQuestion = (label: string): PageQuestion => ({ title: words.editPage.leaveTitle, description: words.editPage.leaveDescription, keep: words.editPage.keepEditing, label })
+/** The question that an action dropping what is typed asks, its second button reading the action's `label`. */
+const dropQuestion = (label: string): PageQuestion => ({ title: words.editPage.dropTitle, description: words.editPage.dropDescription, keep: words.editPage.keepEditing, label })
 /** What the page asks, and what its second button does once the person agrees. */
 const asked = ref<{ readonly question: PageQuestion; readonly drop: () => void }>({ question: leaveQuestion(words.editPage.leave), drop: () => {} })
 let leaving = false
@@ -121,7 +123,7 @@ function dropTyped(): void {
 
 /** Runs `drop`, an action that leaves the page without saving what is typed, at once when nothing is typed, or once the person agrees to lose it. Its button in the ask reads `label`. */
 function askBeforeDropping(label: string, drop: () => void): void {
-  if (props.changed) askFirst(leaveQuestion(label), drop)
+  if (props.changed) askFirst(dropQuestion(label), drop)
   else drop()
 }
 

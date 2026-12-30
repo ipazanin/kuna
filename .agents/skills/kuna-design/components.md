@@ -27,7 +27,7 @@ Every `.vue` in `src/shared/ui` has a row here and a specimen in the gallery at 
 - `focus` is the id of a field to open at, as a Change on the record's page asks. `keepsTyped` names a way off the page that keeps what is typed itself, so leaving by it asks nothing.
 - Slot `start` holds Delete.
 - `leave(fallback)` goes back after a save and `leaveTo(list)` after a delete.
-- `askBeforeDropping(label, drop)` asks the same question as leaving before a write that loses what is typed.
+- `askBeforeDropping(label, drop)` asks whether to drop what is typed before a write that loses it, with Keep editing and the action's own name.
 - `askFirst(question, go)` asks the caller's own `PageQuestion` before an action. `keep` names the button that stays and `deletes` draws the other red with a bin.
 
 ## Layout

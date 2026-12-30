@@ -356,11 +356,15 @@ export function spendingSplitFlowIn(language) {
     await shoot('spending-split-entry')
     await typePartAmount(page, press, 0, '21')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
-    const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+    await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('Remove the split drops a part typed on the page without asking first')
     })
-    const confirm = await asked.evaluate((button) => button.textContent?.trim() ?? '')
-    if (confirm !== split.remove) throw new Error(`the ask before Remove the split confirms with "${confirm}", not "${split.remove}"`)
+    await elementSays(
+      page,
+      '[role="dialog"]',
+      [words.editPage.dropTitle, words.editPage.dropDescription, words.editPage.keepEditing, split.remove],
+      'Remove the split with a part typed does not ask whether to drop it',
+    )
     await delay(300)
     await inspect?.('Remove the split asking first, with a part typed')
     await shoot('spending-split-remove-ask')

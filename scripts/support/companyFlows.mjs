@@ -1261,7 +1261,12 @@ export function counterpartyEditFlowIn(language) {
     await dialogGone(page, '[data-testid="edit-page-keep"]')
     if (!page.url().includes('/company/counterparty/edit?counterparty=')) throw new Error(`Keep editing left the counterparty's edit page for ${page.url()}`)
     await pressSelector(page, press, '[data-testid="company-counterparty-unmerge"]')
-    await elementSays(page, question, [ui.editPage.leaveTitle, ui.editPage.keepEditing, said.unmerge], 'Unmerge with a note typed and not saved does not ask before dropping it')
+    await elementSays(
+      page,
+      question,
+      [ui.editPage.dropTitle, ui.editPage.dropDescription, ui.editPage.keepEditing, said.unmerge],
+      'Unmerge with a note typed and not saved does not ask whether to drop it',
+    )
     await delay(300)
     await inspect?.('unmerging a counterparty with a note not saved')
     await shoot('company-counterparty-edit-unmerge-ask')
