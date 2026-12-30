@@ -1168,7 +1168,7 @@ const BISTRO_IBAN = 'XX81 FAKE 0000 0000 0000 0095'
 
 /**
  * BISTRO HARBOUR's edit page, opened from outside, leaves by Cancel for its page. There, the books merge it from its two card
- * spellings, and Edit opens its edit page again with the second spelling
+ * spellings, its Rows fact counts the rows its Rows card lists, a split purchase's parts each, and Edit opens its edit page again with the second spelling
  * as a chip that says how many rows leave with it. Same counterparty as finds the bistro's own account by searching, and Save
  * joins it: the page's money out grows by its €300 and lists the IBAN, until one Undo. With a note typed, Cancel asks before
  * leaving and Keep editing stays, and Unmerge asks before dropping the note. Going ahead, Unmerge leaves for the first spelling's
@@ -1176,6 +1176,7 @@ const BISTRO_IBAN = 'XX81 FAKE 0000 0000 0000 0095'
  */
 export function counterpartyEditFlowIn(language) {
   const said = (language === 'en' ? counterpartyEnglish : counterpartyCroatian).edit
+  const pageSaid = (language === 'en' ? counterpartyEnglish : counterpartyCroatian).page
   const ui = language === 'en' ? uiEnglish : uiCroatian
   const shared = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -1209,6 +1210,11 @@ export function counterpartyEditFlowIn(language) {
     })
     await detailsSay('BISTRO HARBOUR ZAGREB', true, "the merged bistro's page does not list its other spelling")
     const before = await moneyOut()
+    const rowsFact = await page.$$eval(`${details} dt`, (terms, label) => terms.find((term) => term.textContent?.trim() === label)?.nextElementSibling?.textContent?.trim() ?? '', pageSaid.rowCount)
+    const showAllRows = `${COUNTERPARTY_PAGE} [data-testid="company-counterparty-rows"] [data-testid="show-all"][aria-expanded="false"]`
+    if ((await page.$(showAllRows)) !== null) await pressSelector(page, press, showAllRows)
+    const listedRows = await page.$$eval(`${COUNTERPARTY_PAGE} [data-testid="company-counterparty-row-open"]`, (rows) => rows.length)
+    if (Number(rowsFact.replace(/\D/g, '')) !== listedRows) throw new Error(`the bistro's Rows fact reads ${rowsFact} while its Rows card lists ${listedRows} rows`)
 
     await openEditPage()
     const chip = await page.waitForSelector('[data-testid="company-counterparty-other-names"] [data-name="BISTRO HARBOUR ZAGREB"]', { visible: true, timeout: 5_000 }).catch(() => {

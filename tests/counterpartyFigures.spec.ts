@@ -22,10 +22,10 @@ describe('counterpartyFigures', () => {
       ibans: ['XX00FAKE0001'],
       moneyIn: euros(50),
       moneyOut: euros(300),
-      rowCount: 3,
       firstDay: '2026-07-03',
       lastDay: '2026-08-20',
     })
+    expect(figures?.rows.map((row) => row.date)).toEqual(['2026-08-20', '2026-08-03', '2026-07-03'])
     expect(figures?.months).toEqual([
       { month: '2026-08', moneyIn: euros(50), moneyOut: euros(200) },
       { month: '2026-07', moneyIn: euros(0), moneyOut: euros(100) },
@@ -33,7 +33,12 @@ describe('counterpartyFigures', () => {
   })
 
   it('finds a counterparty with no IBAN by its folded name', () => {
-    expect(counterpartyFigures(rows, rows, 'name:MODEL API', PLAIN_READING)).toMatchObject({ name: 'Model API', ibans: [], moneyOut: euros(30), rowCount: 1 })
+    expect(counterpartyFigures(rows, rows, 'name:MODEL API', PLAIN_READING)).toMatchObject({
+      name: 'Model API',
+      ibans: [],
+      moneyOut: euros(30),
+      rows: rows.filter((row) => row.counterparty === 'Model API · plan'),
+    })
   })
 
   it('finds a card merchant by its folded name, apart from the bank that settled its purchases', () => {
@@ -44,7 +49,12 @@ describe('counterpartyFigures', () => {
     ])
     const cardAccounts = counterpartyReading([settlement])
 
-    expect(counterpartyFigures(cards, cards, 'name:TRAM TICKETS,EXAMPLE.ORG', cardAccounts)).toMatchObject({ name: 'TRAM TICKETS,EXAMPLE.ORG', ibans: [], moneyOut: euros(40), rowCount: 1 })
+    expect(counterpartyFigures(cards, cards, 'name:TRAM TICKETS,EXAMPLE.ORG', cardAccounts)).toMatchObject({
+      name: 'TRAM TICKETS,EXAMPLE.ORG',
+      ibans: [],
+      moneyOut: euros(40),
+      rows: cards.filter((row) => row.category === 'travel'),
+    })
     expect(counterpartyFigures(cards, cards, `iban:${settlement}`, cardAccounts)).toBeNull()
   })
 
@@ -63,14 +73,14 @@ describe('counterpartyFigures', () => {
         name: 'Shop Name',
         ibans: ['HR6212345670000000001', 'HR3512345670000000002'],
         moneyOut: euros(365),
-        rowCount: 3,
+        rows: supplier,
         firstDay: '2026-08-10',
         lastDay: '2026-09-20',
       })
     }
   })
 
-  it('files a split row under each category its parts take, counting the row once in each', () => {
+  it('files a split row under each category its parts take, counting the row once in each, and lists each part as a row', () => {
     const split = withSplit(
       rows,
       { date: '2026-08-03', amount: -200 },
@@ -80,10 +90,17 @@ describe('counterpartyFigures', () => {
       ],
       PACK_CATEGORIES,
     )
+    const figures = counterpartyFigures(rows, split, 'iban:XX00FAKE0001', PLAIN_READING)
 
-    expect(counterpartyFigures(rows, split, 'iban:XX00FAKE0001', PLAIN_READING)?.categories).toEqual([
+    expect(figures?.categories).toEqual([
       { category: 'office-supplies', amount: euros(-200), rowCount: 3 },
       { category: 'travel', amount: euros(-50), rowCount: 1 },
+    ])
+    expect(figures?.rows.map((row) => [row.date, row.amount])).toEqual([
+      ['2026-08-20', euros(50)],
+      ['2026-08-03', euros(-150)],
+      ['2026-08-03', euros(-50)],
+      ['2026-07-03', euros(-100)],
     ])
   })
 

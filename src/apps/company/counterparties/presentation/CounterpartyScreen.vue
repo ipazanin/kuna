@@ -30,7 +30,7 @@ import { COMPANY_TRANSACTIONS_ROUTE } from '../../transactions/presentation/tran
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
-import { counterpartyFigures, rowsWithCounterparty } from '../domain/counterpartyFigures'
+import { counterpartyFigures } from '../domain/counterpartyFigures'
 import { counterpartyReadingOf } from '../domain/counterpartyIdentity'
 import { counterpartyKeyNamed, editCounterpartyLink } from './counterpartyLinks'
 import { words } from './words'
@@ -60,7 +60,7 @@ const facts = computed((): Fact[] => {
   const shown = figures.value
   if (shown === null) return []
   return [
-    { label: words.page.rowCount, value: formatCount(shown.rowCount) },
+    { label: words.page.rowCount, value: formatCount(shown.rows.length) },
     ...(shown.firstDay === shown.lastDay ? [] : [{ label: words.page.first, value: dayLabel(shown.firstDay) }]),
     { label: words.page.newest, value: dayLabel(shown.lastDay) },
     ...(shown.ibans.length === 0 ? [] : [{ label: shown.ibans.length === 1 ? words.page.iban : words.page.ibans, value: shown.ibans.map(groupedIban).join('\n'), wide: true }]),
@@ -82,9 +82,7 @@ const categories = computed(() =>
   })),
 )
 
-const rows = computed(() =>
-  ledger.value === null || reading.value === null || key.value === null ? [] : listedRows(rowsWithCounterparty(ledger.value.workbook.transactions, key.value, reading.value), []),
-)
+const rows = computed(() => listedRows(figures.value?.rows ?? [], []))
 
 function rowTitle(listed: ListedRow): string {
   return listed.category === '' ? transactionWords.noCategory : names.value.category(listed.category)

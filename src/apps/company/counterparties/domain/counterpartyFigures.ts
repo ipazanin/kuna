@@ -37,8 +37,8 @@ export interface CounterpartyFigures {
   readonly moneyIn: Money
   /** What went out to it, read positive. */
   readonly moneyOut: Money
-  /** Bank rows. */
-  readonly rowCount: number
+  /** Its rows as the cash screens count them, so a split row or an owner share is its parts. */
+  readonly rows: readonly Transaction[]
   readonly firstDay: CivilDate
   readonly lastDay: CivilDate
   /** Each month that moved money, newest first. */
@@ -55,13 +55,14 @@ export function rowsWithCounterparty(rows: readonly Transaction[], key: string, 
 
 /**
  * A counterparty's figures from the bank rows as booked, which give what came in and went out, and the rows as the cash screens
- * count them, whose parts give the categories. Null when no bank row has that counterparty.
+ * count them, which it lists and whose parts give the categories. Null when no bank row has that counterparty.
  */
 export function counterpartyFigures(bankRows: readonly Transaction[], countedRows: readonly Transaction[], key: string, reading: CounterpartyReading): CounterpartyFigures | null {
   const own = rowsWithCounterparty(bankRows, key, reading)
   const first = own[0]
   if (first === undefined) return null
   const identity = counterpartyIdentity(first, reading)
+  const counted = rowsWithCounterparty(countedRows, key, reading)
   const spellings = new Map<string, number>()
   const byMonth = new Map<MonthKey, { moneyIn: Money; moneyOut: Money }>()
   let [moneyIn, moneyOut, firstDay, lastDay] = [ZERO, ZERO, first.date, first.date]
@@ -87,14 +88,14 @@ export function counterpartyFigures(bankRows: readonly Transaction[], countedRow
     note: identity.merged?.note ?? '',
     moneyIn,
     moneyOut,
-    rowCount: own.length,
+    rows: counted,
     firstDay,
     lastDay,
     months: [...byMonth]
       .filter(([, month]) => month.moneyIn !== ZERO || month.moneyOut !== ZERO)
       .sort(([one], [other]) => (one < other ? 1 : -1))
       .map(([month, figures]) => ({ month, ...figures })),
-    categories: categoriesOf(rowsWithCounterparty(countedRows, key, reading)),
+    categories: categoriesOf(counted),
   }
 }
 
