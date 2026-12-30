@@ -304,7 +304,7 @@ const PAYMENTS_PLACED = [CLIENT_PAYMENTS_PLACED_KEY, true] as const
  * kept in this browser they also name the company, the way a new user would, and its director is on
  * the employees tab. Rows the rules do not
  * reproduce are flagged as a person's, so Sorting has rule coverage gaps to show. The records of the
- * kinds without a business key, and every ledger row, carry a fixed id. The books store which invoice each client payment pays.
+ * kinds without a business key carry a fixed id, and each ledger row an id from its own fields. The books store which invoice each client payment pays.
  */
 export function fakeWorkbookRecords(source: WorkbookSource = 'drive', staff: FakeStaff | null = null, giving = false): Readonly<Record<string, readonly RecordFields[]>> {
   const before = fakeWorkbookRecordsBeforeItems(source, staff, giving)
@@ -312,7 +312,7 @@ export function fakeWorkbookRecords(source: WorkbookSource = 'drive', staff: Fak
   return {
     ...records,
     setting: [...(records.setting ?? []), recordFields(setting(PAYMENTS_PLACED))],
-    item: withFakeLabels(withInvoicePayments(before, records.item ?? [])),
+    item: withFakeLabels(withInvoicePayments(before, records.item ?? []), records['ledger-row'] ?? []),
     label: FAKE_LABELS,
     account: withAccountBanks(withAccountSources(records.account ?? [], records['ledger-row'] ?? [])),
     'hr-doo.owner-advance': withAdvanceLabels(withStaffAdvances(records['hr-doo.owner-advance'] ?? [], staff)),
@@ -486,7 +486,6 @@ const FIXED_IDS: Readonly<Record<string, number>> = {
   'hr-doo.plan-line': 5,
   'split-part': 6,
   dismissal: 7,
-  'ledger-row': 8,
   counterparty: 10,
 }
 
@@ -496,7 +495,33 @@ function withFixedId(kind: string, fields: FakeFields, index: number): FakeField
 }
 
 function fixedIdOf(place: number, index: number): string {
-  return `00000000-0000-4000-8000-${String(place).padStart(4, '0')}${String(index + 1).padStart(8, '0')}`
+  return placedId(place, String(index + 1).padStart(8, '0'))
+}
+
+/** A fake id: the place of its kind, then eight digits of its own. */
+function placedId(place: number, own: string): string {
+  return `00000000-0000-4000-8000-${String(place).padStart(4, '0')}${own}`
+}
+
+/** Where the ids of the fake's ledger rows sit among its fixed ids. */
+const LEDGER_ROW_PLACE = 8
+
+/** The fields a ledger row's id is made from, one per line. */
+function ledgerRowKey(fields: FakeFields): string {
+  return [fields.date, fields.account, fields.counterparty, fields.description, fields.amount].join('\n')
+}
+
+/**
+ * A ledger row's id from its own fields, as a 32-bit FNV-1a hash in hex, so a row the fake adds or drops moves no other row's id.
+ * `sameBefore` counts the earlier rows with the same fields, which keeps two equal rows on one day apart.
+ */
+export function fakeLedgerRowId(fields: FakeFields, sameBefore: number): string {
+  const key = `${ledgerRowKey(fields)}\n${sameBefore}`
+  let hash = 0x811c9dc5
+  for (let at = 0; at < key.length; at += 1) {
+    hash = Math.imul(hash ^ key.charCodeAt(at), 0x01000193) >>> 0
+  }
+  return placedId(LEDGER_ROW_PLACE, hash.toString(16).padStart(8, '0'))
 }
 
 /** Where the ids of the fake's labels sit among its fixed ids. */
@@ -509,14 +534,20 @@ const FAKE_LABELS: readonly RecordFields[] = [
 ]
 
 /**
- * The items the conference is on, by the place of their ledger row: a business lunch and a flight in September, a gadget in
- * August, and the first part of the split repayment to the owner in October, which counts as financing.
+ * The ledger rows whose first item the conference is on, by day and description: a business lunch and a flight in September, a
+ * gadget in August, and the first part of the split repayment to the owner in October, which counts as financing.
  */
-const CONFERENCE_ITEMS = new Set([16, 17, 30, 5].map((row) => fixedIdOf(FIXED_IDS['ledger-row']!, row - 1)))
+const CONFERENCE_ROWS: readonly (readonly [date: string, description: string])[] = [
+  ['2026-09-10', 'Card purchase'],
+  ['2026-09-09', 'Card purchase, client visit'],
+  ['2026-08-08', 'Card purchase'],
+  ['2026-10-05', 'Refund of the design tool and the printer paper'],
+]
 
-/** The items with the conference on those it is on. */
-function withFakeLabels(items: readonly RecordFields[]): RecordFields[] {
-  return items.map((item) => (CONFERENCE_ITEMS.has(String(item[ID_FIELD])) ? { ...item, label_ids: fixedIdOf(LABEL_PLACE, 0) } : item))
+/** The items with the conference on those it is on, each the item that carries its row's own id. */
+function withFakeLabels(items: readonly RecordFields[], ledger: readonly RecordFields[]): RecordFields[] {
+  const onConference = new Set(ledger.filter((row) => CONFERENCE_ROWS.some(([date, description]) => row.date === date && row.description === description)).map((row) => row[ID_FIELD]))
+  return items.map((item) => (onConference.has(item[ID_FIELD]) ? { ...item, label_ids: fixedIdOf(LABEL_PLACE, 0) } : item))
 }
 
 /** The fields as text, a number as its decimal text. */
@@ -645,7 +676,7 @@ const setting = ([key, value]: readonly [string, FieldValue | number]): FakeFiel
 
 function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: boolean): Readonly<Record<string, readonly FakeFields[]>> {
   const { bookings, invoices } = fakeBooks(staff, giving)
-  const ledger = withTripPaymentsLast(ledgerRecords(bookings), staff)
+  const ledger = ledgerRecords(bookings)
   return {
     setting:
       source === 'drive'
@@ -912,12 +943,6 @@ const SPLIT_ROWS: readonly FakeSplit[] = [
   },
 ]
 
-/** The ledger with the trip payments' rows at its end, so every other row keeps the fixed id it has without them. */
-function withTripPaymentsLast(ledger: readonly FakeFields[], staff: FakeStaff | null): FakeFields[] {
-  const paid = (fields: FakeFields) => (staff?.tripPayments ?? []).some((payment) => fields.date === payment.date && fields.description === payment.description)
-  return [...ledger.filter((fields) => !paid(fields)), ...ledger.filter(paid)]
-}
-
 /** The ledger row a trip payment booked. */
 function tripPaymentRow(payment: FakeTripPayment, ledger: readonly FakeFields[]): FakeFields {
   const row = ledger.find((fields) => fields.date === payment.date && fields.description === payment.description)
@@ -925,11 +950,11 @@ function tripPaymentRow(payment: FakeTripPayment, ledger: readonly FakeFields[])
   return row
 }
 
-/** The staff's travel orders, each linked to the rows the fake links, by the rows' fixed ids. */
+/** The staff's travel orders, each linked to the rows the fake links, by the rows' ids. */
 function linkedTrips(staff: FakeStaff, ledger: readonly FakeFields[]): FakeFields[] {
   return (staff.trips['hr-doo.trip'] ?? []).map((trip) => {
     const links = staff.tripPayments.filter((payment) => payment.linked && payment.trip === trip.id)
-    return links.reduce<FakeFields>((linked, payment) => ({ ...linked, [`${payment.link}_row`]: fixedIdOf(FIXED_IDS['ledger-row']!, ledger.indexOf(tripPaymentRow(payment, ledger))) }), trip)
+    return links.reduce<FakeFields>((linked, payment) => ({ ...linked, [`${payment.link}_row`]: tripPaymentRow(payment, ledger)[ID_FIELD] }), trip)
   })
 }
 
@@ -945,7 +970,7 @@ function tripSplitRecords(staff: FakeStaff | null, ledger: readonly FakeFields[]
         account: row.account,
         row_amount: row.amount,
         row_balance: row.balance,
-        row_id: fixedIdOf(FIXED_IDS['ledger-row']!, ledger.indexOf(row)),
+        row_id: row[ID_FIELD],
         amount: money(part === null ? roundToCent(Number(row.amount) + fixed) : -part),
         category,
         note: '',
@@ -966,7 +991,7 @@ function splitRecords(ledger: readonly FakeFields[]): FakeFields[] {
       account: row.account,
       row_amount: row.amount,
       row_balance: row.balance,
-      row_id: fixedIdOf(FIXED_IDS['ledger-row']!, ledger.indexOf(row)),
+      row_id: row[ID_FIELD],
       amount: money(part === null ? roundToCent(amount + fixed) : -part),
       category,
       note,
@@ -1200,7 +1225,7 @@ interface LedgerRow extends Booking {
   readonly reference: string
 }
 
-/** Books every entry in date order, runs each account's balance, then lists the rows newest first. */
+/** Books every entry in date order, runs each account's balance, then lists the rows newest first, each with the id its fields give it. */
 function ledgerRecords(entries: readonly Booking[]): FakeFields[] {
   const ordered = entries
     .map((entry, order) => ({ ...entry, account: entry.account ?? accountOn(entry.date), order }))
@@ -1231,20 +1256,27 @@ function ledgerRecords(entries: readonly Booking[]): FakeFields[] {
       reference: entry.account === 'legacy' ? String(900_000_000 + position) : `FAKE-REF-${String(position).padStart(4, '0')}`,
     }
   })
-  return [...rows].reverse().map((row) => ({
-    date: row.date,
-    account: row.account,
-    statement: row.statement,
-    counterparty: row.counterparty,
-    counterparty_iban: row.iban,
-    description: row.description,
-    amount: money(row.amount),
-    balance: money(row.balance),
-    category: row.category,
-    flagged_by: row.flaggedBy,
-    reference: row.reference,
-    owner_share: row.ownerShare ?? CATEGORY_OWNER_SHARES[row.category],
-  }))
+  const sameSoFar = new Map<string, number>()
+  return [...rows].reverse().map((row) => {
+    const fields: FakeFields = {
+      date: row.date,
+      account: row.account,
+      statement: row.statement,
+      counterparty: row.counterparty,
+      counterparty_iban: row.iban,
+      description: row.description,
+      amount: money(row.amount),
+      balance: money(row.balance),
+      category: row.category,
+      flagged_by: row.flaggedBy,
+      reference: row.reference,
+      owner_share: row.ownerShare ?? CATEGORY_OWNER_SHARES[row.category],
+    }
+    const key = ledgerRowKey(fields)
+    const sameBefore = sameSoFar.get(key) ?? 0
+    sameSoFar.set(key, sameBefore + 1)
+    return { ...fields, [ID_FIELD]: fakeLedgerRowId(fields, sameBefore) }
+  })
 }
 
 function lastDayOf(month: string): string {

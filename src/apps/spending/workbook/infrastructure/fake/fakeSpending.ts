@@ -584,7 +584,7 @@ function companyRows(day: CivilDate, idOf: (path: string) => RecordId): readonly
     statementRow(1701, PERSONAL, on('2026-03-20'), 383.4, studio, { description: 'Travel order 2026-03' }),
     statementRow(1702, PERSONAL, on('2026-05-19'), -3_000, studio, { description: 'Loan repayment', category: idOf('Other/Other'), categorisedBy: 'person' }),
     statementRow(1703, PERSONAL, on('2026-08-12'), 1_036.26, studio, { description: 'Salary 2026-07', category: idOf('Income/Salary'), categorisedBy: 'rule' }),
-    statementRow(1704, PERSONAL, on('2026-09-12'), 1_036.26, studio, { description: 'Salary 2026-08', category: idOf('Income/Salary'), categorisedBy: 'person', link: companyRow('000800000017') }),
+    statementRow(1704, PERSONAL, on('2026-09-12'), 1_036.26, studio, { description: 'Salary 2026-08', category: idOf('Income/Salary'), categorisedBy: 'person', link: companyRow('00086008a267') }),
     statementRow(1705, PERSONAL, on('2026-09-30'), -34.2, 'Office supplies shop', {
       description: 'Printer paper',
       category: idOf('For the company'),
