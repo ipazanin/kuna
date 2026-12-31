@@ -2490,13 +2490,15 @@ async function addressQuery(page, key) {
 /**
  * On the people Spending file's page of Corner market: the average tile opens Entries over the whole months it reads for them,
  * and an entry tapped on the page opens its own page, which Back leaves for the payee's page again. Edit details opens their edit page filled from the
- * record, a note saved shows on the page and one Undo takes it off, the spelling CORNER MARKET D.O.O. shows as a tag with how
+ * record, a note saved shows on the page and one Undo takes it off, Clear details with a note typed asks whether to drop it, keeps the
+ * note on Keep editing and clears the details until one Undo once agreed, the spelling CORNER MARKET D.O.O. shows as a tag with how
  * many entries leave with it and, taken off, goes from the page until one Undo, a rename keeps the page and its old name among the other
  * names until Undo, and Same payee as joins Ana Horvat in until Undo. On Entries filtered to Corner market, the name in the
  * totals line opens the page on the period Entries shows, and a saved entry's page links its payee's page.
  */
 export function spendingPayeeDetailsFlowIn(language) {
   const shared = SCREEN_WORDS[language]
+  const payeeWords = SPENDING_PAYEE_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const title = () => page.$eval('[data-testid="screen-title"]', (heading) => heading.textContent?.trim() ?? '')
@@ -2548,6 +2550,33 @@ export function spendingPayeeDetailsFlowIn(language) {
       .catch(() => {
         throw new Error("Undo left the note on the payee's page")
       })
+    await dismissToasts(page)
+
+    await openPayeeEditPage()
+    const noteField = '[data-testid="spending-payee-note"] textarea, textarea[data-testid="spending-payee-note"]'
+    await setField(await page.$(noteField), 'Closed on Mondays')
+    await pressSelector(page, press, '[data-testid="spending-payee-clear"]')
+    await page.waitForSelector('[data-testid="edit-page-keep"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Clear details drops a note typed on the page without asking first')
+    })
+    await elementSays(
+      page,
+      '[role="dialog"]',
+      [shared.editPage.dropTitle, shared.editPage.dropDescription, shared.editPage.keepEditing, payeeWords.edit.clear],
+      'Clear details with a note typed does not ask whether to drop it',
+    )
+    await delay(300)
+    await inspect?.('Clear details asking first, with a note typed')
+    await shoot('spending-payee-clear-ask')
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await dialogGone(page, '[data-testid="edit-page-keep"]')
+    const kept = await page.$eval(noteField, (field) => (field instanceof HTMLTextAreaElement ? field.value : ''))
+    if (kept !== 'Closed on Mondays') throw new Error(`Keep editing left the note as "${kept}", not as typed`)
+    await pressSelector(page, press, '[data-testid="spending-payee-clear"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await toast(page, payeeWords.edit.cleared)
+    await payeeEditPageGone()
+    await undoIn(page, press, shared)
     await dismissToasts(page)
 
     await openPayeeEditPage()

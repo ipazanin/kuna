@@ -229,7 +229,12 @@ async function save(): Promise<void> {
   )
 }
 
-async function clear(): Promise<void> {
+/** Clear details drops what is typed, so with a change not saved it asks first. */
+function clear(): void {
+  page.value?.askBeforeDropping(words.edit.clear, () => void writeClear())
+}
+
+async function writeClear(): Promise<void> {
   const records = state.records
   const held = record.value
   if (records === null || held === null) return
